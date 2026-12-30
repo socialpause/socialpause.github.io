@@ -5,6 +5,7 @@ import { authReady, esc, toast } from "./shell.js";
 import { signInWithGoogle, checkRedirectError, signInErrorHelp } from "./firebase.js";
 
 const $ = (id) => document.getElementById(id);
+const STAY = new URLSearchParams(location.search).has("stay");
 
 function showLanding() {
   $("view-logged-out")?.classList.remove("hidden");
@@ -20,6 +21,7 @@ function showSignInError(err) {
 }
 
 async function startSignIn(btn) {
+  if (STAY && btn && btn.dataset.chat === "1") { location.href = "chat/"; return; }
   const box = $("signin-error");
   if (box) box.classList.add("hidden");
   const label = btn ? btn.textContent : "";
@@ -39,8 +41,20 @@ async function boot() {
   const st = await authReady();
   if (!st.ready) return;
 
-  if (st.user && st.profile) { location.replace("chat/"); return; }
   if (st.user && !st.profile) { location.replace("setup.html"); return; }
+
+  // signed in: normally straight to the chat, but the sidebar "Home" link can ask to stay
+  if (st.user && st.profile) {
+    if (!STAY) { location.replace("chat/"); return; }
+    showLanding();
+    for (const id of ["signin-btn", "signin-btn-2"]) {
+      const b = $(id);
+      if (!b) continue;
+      b.textContent = "Open chat";
+      b.dataset.chat = "1";
+    }
+    return;
+  }
 
   showLanding();
 

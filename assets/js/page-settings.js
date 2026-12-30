@@ -1,6 +1,6 @@
 // Settings page — cache export/clear, key backup/restore, theme, logout.
 
-import { state, authReady, toast } from "./shell.js";
+import { state, authReady, toast, winterOn, setWinter } from "./shell.js";
 import { signOutUser, getLocalPrivateKey, saveLocalPrivateKey, fs, deleteMyAccount } from "./firebase.js";
 import { idbGetAll, idbClear, idbDelete } from "./idb.js";
 
@@ -42,6 +42,37 @@ async function boot() {
 
   const myUid = st.user.uid;
   const myUsername = (st.profile.username || "").toLowerCase();
+
+  // notifications switch
+  const notifySwitch = $("notify-switch");
+  if (notifySwitch) {
+    const syncNotify = () => {
+      const on = localStorage.getItem("sp-notify") === "on";
+      notifySwitch.setAttribute("aria-checked", String(on));
+    };
+    syncNotify();
+    notifySwitch.addEventListener("click", async () => {
+      const on = localStorage.getItem("sp-notify") === "on";
+      if (on) { localStorage.setItem("sp-notify", "off"); syncNotify(); toast("Notifications off"); return; }
+      if (!("Notification" in window)) return toast("This browser has no notifications.");
+      const perm = await Notification.requestPermission();
+      if (perm === "granted") { localStorage.setItem("sp-notify", "on"); toast("Notifications on"); }
+      else toast("Permission denied by the browser.");
+      syncNotify();
+    });
+  }
+
+  // winter theme switch
+  const winterSwitch = $("winter-switch");
+  if (winterSwitch) {
+    winterSwitch.setAttribute("aria-checked", String(winterOn()));
+    winterSwitch.addEventListener("click", () => {
+      const next = !winterOn();
+      setWinter(next);
+      winterSwitch.setAttribute("aria-checked", String(next));
+      toast(next ? "Winter theme on" : "Winter theme off");
+    });
+  }
 
   $("theme-btn").addEventListener("click", () => {
     const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";

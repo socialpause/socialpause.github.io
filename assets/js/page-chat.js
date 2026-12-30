@@ -6,7 +6,7 @@ import {
   isFriend, sendFriendRequest, hasSentRequest
 } from "./firebase.js";
 import { deriveSharedKey, encryptText, decryptText, chatIdFor } from "./crypto.js";
-import { idbPut, idbGet } from "./idb.js";
+import { idbPut, idbGet, idbDelete } from "./idb.js";
 import { APP_CONFIG } from "./config.js";
 
 const $ = (id) => document.getElementById(id);
@@ -32,6 +32,41 @@ let unsubTyping = null;
 let typingTimer = null;
 let lastTypingWrite = 0;
 let messages = [];
+let editingId = null;
+let firstSnapshot = true;
+let peopleUnsubs = [];
+let notifyOn = false;
+
+// ---- local prefs -----------------------------------------------------------
+const readKey = "sp-lastread";
+const muteKey = "sp-mute";
+
+function loadMap(key, fallback) {
+  try { return JSON.parse(localStorage.getItem(key) || fallback); } catch (e) { return JSON.parse(fallback); }
+}
+function saveMap(key, val) {
+  try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) { /* ignore */ }
+}
+let lastRead = loadMap(readKey, "{}");
+let muted = loadMap(muteKey, "[]");
+
+function isMuted(id) { return muted.includes(id); }
+function setMuted(id, on) {
+  muted = on ? [...new Set([...muted, id])] : muted.filter((x) => x !== id);
+  saveMap(muteKey, muted);
+}
+function markRead(id) {
+  lastRead[id] = Date.now();
+  saveMap(readKey, lastRead);
+}
+
+function canNotify() {
+  return notifyOn && "Notification" in window && Notification.permission === "granted";
+}
+function notify(title, body) {
+  if (!canNotify()) return;
+  try { new Notification(title, { body, icon: ROOT + "assets/img/logo-mark.png", tag: "socialpause" }); } catch (e) { /* ignore */ }
+}
 
 // ---------- helpers --------------------------------------------------------
 function wordCount(text) {
@@ -69,8 +104,20 @@ function updateRateStatus() {
   const el = $("rate-status");
   if (!el) return;
   const wait = rateBlocked();
-  el.textContent = wait ? `Slow down — try again in ${wait}s` : `${RATE_MAX - rateTimestamps().filter((t) => Date.now() - t < 60000).length} messages left this minute`;
-  el.classList.toggle("over", !!wait);
+  const left = RATE_MAX - rateTimestamps().filter((t) => Date.now() - t < 60000).length;
+  if (wait) {
+    el.textContent = `Slow down — try again in ${wait}s`;
+    el.classList.add("over");
+    el.hidden = false;
+  } else if (left <= 2) {
+    el.textContent = `${left} left this minute`;
+    el.classList.remove("over");
+    el.hidden = false;
+  } else {
+    el.textContent = "";
+    el.classList.remove("over");
+    el.hidden = true;
+  }
 }
 
 function updateCounter() {
@@ -79,10 +126,10 @@ function updateCounter() {
   const chars = text.length;
   const words = wordCount(text);
   const el = $("counter");
-  el.textContent = `${chars} / ${MAX_CHARS} characters · ${words} / ${MAX_WORDS} words`;
+  el.textContent = `${chars} / ${MAX_CHARS}`;
   el.classList.toggle("over", chars > MAX_CHARS || words > MAX_WORDS);
   input.style.height = "auto";
-  input.style.height = Math.min(input.scrollHeight, 150) + "px";
+  input.style.height = Math.min(input.scrollHeight, 120) + "px";
 }
 
 function expiryLabel(expiresAtMs) {
@@ -107,6 +154,76 @@ function timeLabel(ms) {
 }
 
 // ---------- people list ----------------------------------------------------
+// per-friend state shown in the people list
+const peopleState = new Map();   // uid -> { typing: bool, unread: number }
+
+function stopPeopleSubs() {
+  peopleUnsubs.forEach((u) => { try { u(); } catch (e) { /* ignore */ } });
+  peopleUnsubs = [];
+}
+
+function subscribePeople(profiles) {
+  stopPeopleSubs();
+  for (const u of profiles) {
+    const cid = chatIdFor(myUid(), u.uid);
+
+    // typing…
+    peopleUnsubs.push(fs.onSnapshot(fs.doc("chats", cid, "typing", u.uid), (snap) => {
+      const at = snap.exists() ? (snap.data().at?.toMillis?.() || 0) : 0;
+      setPeopleState(u.uid, { typing: at && Date.now() - at < 6000 });
+    }, () => {}));
+
+    // unread: watch the chat document (one tiny read) and only count messages when it is
+    // newer than what we last read — this keeps the people list cheap to open
+    peopleUnsubs.push(fs.onSnapshot(fs.doc("chats", cid), async (snap) => {
+      const lastAt = snap.exists() ? (snap.data().lastMessageAt?.toMillis?.() || 0) : 0;
+      const since = lastRead[cid] || 0;
+      if (!lastAt || lastAt <= since) { setPeopleState(u.uid, { unread: 0 }); return; }
+      try {
+        const snapMsgs = await fs.getDocs(fs.query(
+          fs.collection("chats", cid, "messages"), fs.orderBy("createdAt", "desc"), fs.limit(10)
+        ));
+        const now = Date.now();
+        let n = 0;
+        snapMsgs.forEach((d) => {
+          const m = d.data();
+          const exp = m.expiresAt?.toMillis?.() ?? 0;
+          const created = m.createdAt?.toMillis?.() || 0;
+          if (m.senderId !== myUid() && created > since && (!exp || exp > now)) n++;
+        });
+        setPeopleState(u.uid, { unread: n });
+      } catch (e) { /* ignore */ }
+    }, () => {}));
+  }
+}
+
+function setPeopleState(uid, patch) {
+  const cur = peopleState.get(uid) || { typing: false, unread: 0 };
+  peopleState.set(uid, { ...cur, ...patch });
+  updatePersonRow(uid);
+}
+
+function updatePersonRow(uid) {
+  const row = document.querySelector(`.person-row[data-uid="${uid}"]`);
+  if (!row) return;
+  const st = peopleState.get(uid) || {};
+  const sub = row.querySelector(".pr-sub");
+  const badge = row.querySelector(".pr-badge");
+  if (sub) sub.textContent = st.typing ? "typing…" : sub.dataset.handle;
+  if (sub) sub.classList.toggle("typing", !!st.typing);
+  if (badge) {
+    badge.textContent = st.unread ? String(st.unread) : "";
+    badge.hidden = !st.unread;
+    badge.classList.toggle("muted", isMuted(chatIdFor(myUid(), uid)));
+  }
+}
+
+const PEOPLE_CACHE = "sp-people";
+
+function cachedPeople() {
+  try { return JSON.parse(localStorage.getItem(PEOPLE_CACHE) || "[]"); } catch (e) { return []; }
+}
+
 async function renderPeople(filter = "") {
   const box = $("people-list");
   const f = filter.trim().toLowerCase();
@@ -117,9 +234,10 @@ async function renderPeople(filter = "") {
     if (author) rows.push(personLink(author, "Pinned · Message the Author", true));
   }
 
+  let profiles = [];
   try {
     const ids = await getFriends(myUid());
-    const profiles = (await Promise.all(ids.map((id) => getMyProfile(id).catch(() => null)))).filter(Boolean);
+    profiles = (await Promise.all(ids.map((id) => getMyProfile(id).catch(() => null)))).filter(Boolean);
     profiles.sort((a, b) => (a.displayName || "").localeCompare(b.displayName || ""));
     for (const u of profiles) {
       if (f && !(u.displayName || "").toLowerCase().includes(f) && !(u.username || "").toLowerCase().includes(f)) continue;
@@ -129,15 +247,55 @@ async function renderPeople(filter = "") {
     rows.push('<div class="side-empty">Could not load friends.</div>');
   }
 
-  box.innerHTML = rows.length ? rows.join("") : '<div class="side-empty">No friends yet. Find people with the search bar, open their profile and add them.</div>';
+  if (profiles.length) {
+    try { localStorage.setItem(PEOPLE_CACHE, JSON.stringify(profiles.map((u) => ({
+      uid: u.uid, username: u.username, displayName: u.displayName, avatar: u.avatar
+    })))); } catch (e) { /* ignore */ }
+  }
+
+  box.innerHTML = rows.length ? rows.join("") : '<div class="side-empty">No friends yet. Find people from Search people, then add them.</div>';
+  subscribePeople(profiles);
+  profiles.forEach((u) => updatePersonRow(u.uid));
 }
 
 function personLink(u, sub, active) {
-  return `<a class="person-row" href="${ROOT}chat/?u=${encodeURIComponent(u.uid)}" style="${active ? "background:var(--accent-soft)" : ""}">
-      <img class="avatar avatar-36" src="${avatarUrl(u.avatar)}" alt="">
-      <span class="pr-text"><span class="pr-name">${esc(u.displayName)}</span><br><span class="pr-sub">${esc(sub)}</span></span>
+  const cid = chatIdFor(myUid(), u.uid);
+  const st = peopleState.get(u.uid) || {};
+  return `<a class="person-row${active ? " active" : ""}" data-uid="${esc(u.uid)}" href="${ROOT}chat/?u=${encodeURIComponent(u.uid)}">
+      <img class="avatar avatar-40" src="${avatarUrl(u.avatar)}" alt="">
+      <span class="pr-text">
+        <span class="pr-name">${esc(u.displayName)}</span>
+        <span class="pr-sub" data-handle="${esc(sub)}">${esc(sub)}</span>
+      </span>
+      <span class="pr-badge" ${st.unread ? "" : "hidden"}>${st.unread || ""}</span>
     </a>`;
 }
+
+// ---------- switching chats without a page load ---------------------------
+let switching = false;
+
+async function switchChat(uid) {
+  if (!uid || uid === peerUid || switching) return;
+  switching = true;
+  try {
+    peerUid = uid;
+    // change the URL without a reload, so back/forward still works
+    const url = new URL(location.href);
+    url.searchParams.set("u", uid);
+    history.pushState({ u: uid }, "", url);
+    document.querySelectorAll(".person-row").forEach((r) => {
+      r.classList.toggle("active", r.dataset.uid === uid);
+    });
+    await openChat(uid);
+  } finally {
+    switching = false;
+  }
+}
+
+window.addEventListener("popstate", () => {
+  const u = new URLSearchParams(location.search).get("u") || "";
+  if (u && u !== peerUid) { peerUid = u; openChat(u); }
+});
 
 // ---------- rendering ------------------------------------------------------
 const seenMsgIds = new Set();
@@ -150,19 +308,52 @@ function renderMessages() {
     return;
   }
   let lastDay = "";
-  body.innerHTML = messages.map((m) => {
+  body.innerHTML = messages.map((m, i) => {
     const mine = m.senderId === myUid();
     const fresh = !seenMsgIds.has(m.id);
     seenMsgIds.add(m.id);
+
+    const prev = messages[i - 1];
+    const next = messages[i + 1];
+    const sameDay = (a, b) => a && b && new Date(a.createdAt).toDateString() === new Date(b.createdAt).toDateString();
+    const groupedTop = prev && prev.senderId === m.senderId && sameDay(prev, m);
+    const groupedBottom = next && next.senderId === m.senderId && sameDay(next, m);
 
     const day = new Date(m.createdAt).toDateString();
     let divider = "";
     if (day !== lastDay) { divider = `<div class="chat-day">${dayLabel(m.createdAt)}</div>`; lastDay = day; }
 
-    return `${divider}<div class="msg ${mine ? "mine" : ""} ${fresh ? "msg-new" : ""}" data-exp="${m.expiresAt || 0}">
-      <span class="msg-text">${esc(m.text)}</span>
-      <span class="msg-meta">${timeLabel(m.createdAt)}</span>
-    </div>`;
+    // avatar sits next to the last bubble of a group, like a DM thread
+    const avatar = (!mine && !groupedBottom)
+      ? `<img class="msg-avatar avatar avatar-28" src="${avatarUrl(peer ? peer.avatar : "")}" alt="">`
+      : `<span class="msg-avatar-spacer"></span>`;
+
+    const cls = [
+      "msg",
+      mine ? "mine" : "theirs",
+      groupedTop ? "" : "first",
+      groupedBottom ? "" : "last",
+      fresh ? "msg-new" : ""
+    ].filter(Boolean).join(" ");
+
+    const actions = mine
+      ? `<div class="msg-side">
+           <button class="msg-more" type="button" data-more="${esc(m.id)}" aria-label="Message options">⋯</button>
+           <div class="msg-menu" data-menu="${esc(m.id)}" hidden>
+             <button type="button" data-act="edit" data-id="${esc(m.id)}">Edit</button>
+             <button type="button" data-act="unsend" data-id="${esc(m.id)}">Unsend</button>
+           </div>
+         </div>`
+      : "";
+
+    return `${divider}<div class="msg-row ${mine ? "mine" : "theirs"}" data-id="${esc(m.id)}">
+        ${avatar}
+        ${actions}
+        <div class="${cls}" data-exp="${m.expiresAt || 0}">
+          <span class="msg-text">${esc(m.text)}</span>
+          ${groupedBottom ? "" : `<span class="msg-meta">${timeLabel(m.createdAt)}${m.editedAt ? " · edited" : ""}</span>`}
+        </div>
+      </div>`;
   }).join("");
   body.scrollTo({ top: body.scrollHeight, behavior: "smooth" });
 }
@@ -211,6 +402,7 @@ async function openChat(uid) {
   }
 
   chatId = chatIdFor(myUid(), uid);
+  firstSnapshot = true;
   seenMsgIds.clear();
   purgeTried.clear();
   $("chat-head").innerHTML = `
@@ -220,7 +412,15 @@ async function openChat(uid) {
       <div class="ch-sub" id="ch-sub">@${esc(peer.username)}</div>
     </div>
     <div class="ch-actions">
-      <a class="btn btn-sm" href="${ROOT}chess/?u=${encodeURIComponent(peer.uid)}" title="Play chess with ${esc(peer.displayName)}">&#9822; Chess</a>
+      <button class="btn btn-icon ch-mute${isMuted(chatId) ? " muted" : ""}" id="chat-mute" type="button" aria-label="${isMuted(chatId) ? "Unmute notifications" : "Mute notifications"}" title="${isMuted(chatId) ? "Unmute" : "Mute"}">
+        ${isMuted(chatId)
+          ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 8a6 6 0 10-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M4 4l16 16"/></svg>'
+          : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 8a6 6 0 10-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>'}
+      </button>
+      <a class="btn btn-sm ch-chess" href="${ROOT}chess/?u=${encodeURIComponent(peer.uid)}" title="Play chess with ${esc(peer.displayName)}">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6l-1 4h-4L9 3z"/><path d="M8 7h8l-1 5H9L8 7z"/><path d="M9 12h6l1 5H8l1-5z"/><path d="M7 17h10v4H7z"/></svg>
+        <span>Chess</span>
+      </a>
       <a class="btn btn-sm" href="${ROOT}profile.html?u=${encodeURIComponent(peer.uid)}">Profile</a>
     </div>`;
 
@@ -301,12 +501,25 @@ async function openChat(uid) {
         senderId: data.senderId,
         text,
         createdAt: data.createdAt?.toMillis?.() || now,
-        expiresAt
+        expiresAt,
+        editedAt: data.editedAt?.toMillis?.() || 0
       });
     }
     items.sort((a, b) => a.createdAt - b.createdAt);
+
+    // notify about brand-new messages from the other person (not the first load)
+    if (firstSnapshot) {
+      for (const it of items) {
+        if (it.senderId !== myUid() && !seenMsgIds.has(it.id) && !isMuted(chatId)) {
+          if (document.hidden) notify(peer ? peer.displayName : "New message", it.text.slice(0, 120));
+        }
+      }
+    }
+    firstSnapshot = false;
+
     messages = items;
     renderMessages();
+    markRead(chatId);
   }, (err) => {
     console.error(err);
     $("chat-body").innerHTML = `<div class="msg-empty">Could not load messages: ${esc(err.message)}</div>`;
@@ -346,6 +559,25 @@ async function sendMessage() {
     const payload = JSON.stringify(await encryptText(sharedKey, text));
     const now = Date.now();
 
+    // editing an existing message: rewrite the ciphertext in place
+    if (editingId) {
+      await fs.updateDoc(fs.doc("chats", chatId, "messages", editingId), {
+        payload,
+        editedAt: fs.serverTimestamp()
+      });
+      const cached = await idbGet("messages", editingId);
+      if (cached) await idbPut("messages", { ...cached, text });
+      // show it right away (the snapshot may still read the old cache for a moment)
+      const entry = messages.find((x) => x.id === editingId);
+      if (entry) entry.text = text;
+      renderMessages();
+      stopEditing();
+      recordSend();
+      input.value = "";
+      updateCounter();
+      return;
+    }
+
     const ref = await fs.addDoc(fs.collection("chats", chatId, "messages"), {
       senderId: myUid(),
       payload,
@@ -381,6 +613,47 @@ async function sendMessage() {
   }
 }
 
+// ---------- edit / unsend ---------------------------------------------------
+function startEditing(id) {
+  const m = messages.find((x) => x.id === id);
+  if (!m || m.senderId !== myUid()) return;
+  editingId = id;
+  const input = $("msg-input");
+  input.value = m.text;
+  input.focus();
+  updateCounter();
+  $("edit-bar").classList.remove("hidden");
+  $("edit-bar-text").textContent = "Editing message";
+  $("send-btn").setAttribute("aria-label", "Save changes");
+  $("send-btn").classList.add("saving");
+  closeAllMenus();
+}
+
+function stopEditing() {
+  editingId = null;
+  const input = $("msg-input");
+  input.value = "";
+  updateCounter();
+  $("edit-bar").classList.add("hidden");
+  $("send-btn").setAttribute("aria-label", "Send message");
+  $("send-btn").classList.remove("saving");
+}
+
+function closeAllMenus() {
+  document.querySelectorAll(".msg-menu").forEach((m) => { m.hidden = true; });
+}
+
+async function unsendMessage(id) {
+  closeAllMenus();
+  try {
+    await fs.deleteDoc(fs.doc("chats", chatId, "messages", id));
+    await idbDelete("messages", id);
+    toast("Message unsent.");
+  } catch (e) {
+    toast("Could not unsend: " + (e.code || e.message));
+  }
+}
+
 async function writeTyping() {
   if (!chatId) return;
   const now = Date.now();
@@ -410,6 +683,12 @@ async function boot() {
 
   $("chat-layout").classList.remove("hidden");
 
+  // my avatar in the chat sidebar header
+  const meAvatar = $("chat-me-avatar");
+  if (meAvatar && st.profile) meAvatar.src = avatarUrl(st.profile.avatar);
+
+  try { notifyOn = localStorage.getItem("sp-notify") === "on"; } catch (e) { notifyOn = false; }
+
   myPrivateJwk = await getLocalPrivateKey(myUid());
   if (!myPrivateJwk) {
     if (st.profile.publicKey) {
@@ -422,8 +701,50 @@ async function boot() {
     }
   }
 
+  $("people-list").addEventListener("click", (e) => {
+    const a = e.target.closest(".person-row[data-uid]");
+    if (!a) return;
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return; // let "open in new tab" work
+    e.preventDefault();
+    switchChat(a.dataset.uid);
+  });
+
   $("people-search").addEventListener("input", (e) => renderPeople(e.target.value));
+
+  // paint the list from the local cache first, then refresh it from Firestore
+  const cached = cachedPeople();
+  if (cached.length) {
+    $("people-list").innerHTML = cached.map((u) => personLink(u, "@" + u.username, u.uid === peerUid)).join("");
+  }
   renderPeople();
+
+  // message options: ⋯ menu → Edit / Unsend
+  $("chat-body").addEventListener("click", (e) => {
+    const more = e.target.closest("[data-more]");
+    if (more) {
+      const id = more.dataset.more;
+      const menu = document.querySelector(`.msg-menu[data-menu="${CSS.escape(id)}"]`);
+      const wasOpen = menu && !menu.hidden;
+      closeAllMenus();
+      if (menu && !wasOpen) menu.hidden = false;
+      return;
+    }
+    const act = e.target.closest("[data-act]");
+    if (act) {
+      const id = act.dataset.id;
+      if (act.dataset.act === "edit") startEditing(id);
+      if (act.dataset.act === "unsend") unsendMessage(id);
+    }
+  });
+
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest(".msg-menu") && !e.target.closest("[data-more]")) closeAllMenus();
+  });
+
+  $("edit-cancel").addEventListener("click", () => { stopEditing(); $("msg-input").focus(); });
+  $("msg-input").addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && editingId) { e.preventDefault(); stopEditing(); }
+  });
 
   $("msg-input").addEventListener("input", () => {
     updateCounter();
@@ -433,6 +754,17 @@ async function boot() {
   });
   $("msg-input").addEventListener("keydown", (e) => {
     if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+  });
+
+  $("chat-head").addEventListener("click", (e) => {
+    const muteBtn = e.target.closest("#chat-mute");
+    if (!muteBtn || !chatId) return;
+    const next = !isMuted(chatId);
+    setMuted(chatId, next);
+    muteBtn.classList.toggle("muted", next);
+    muteBtn.setAttribute("aria-label", next ? "Unmute notifications" : "Mute notifications");
+    toast(next ? "Notifications muted for this chat." : "Notifications on.");
+    renderPeople($("people-search").value);
   });
   $("send-btn").addEventListener("click", sendMessage);
 

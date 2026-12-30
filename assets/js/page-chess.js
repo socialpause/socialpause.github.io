@@ -1,8 +1,8 @@
-// Chess — one game per pair of friends, shared live through Firestore.
-// Rules and legality come from chess.js (vendored at assets/vendor/chess.js, MIT).
+// Chess — friend rooms (live over Firestore), the bot, and puzzles.
+// Legal moves come from chess.js (MIT, vendored at assets/vendor/chess.js).
 
 import { state, authReady, esc, avatarUrl, toast, ROOT } from "./shell.js";
-import { fs, getMyProfile, getFriends } from "./firebase.js";
+import { fs, getMyProfile } from "./firebase.js";
 import { Chess } from "../vendor/chess.js";
 
 const $ = (id) => document.getElementById(id);
@@ -12,151 +12,637 @@ const GLYPH = {
   w: { k: "♔", q: "♕", r: "♖", b: "♗", n: "♘", p: "♙" },
   b: { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" }
 };
+const FILES = "abcdefgh";
 
+// ---------------------------------------------------------------------------
+// state
+// ---------------------------------------------------------------------------
 let me = "";
-let peer = null;
-let gameId = "";
-let game = new Chess();
+let profile = null;
+let chess = new Chess();
 let myColor = "w";
 let selected = null;
-let unsub = null;
+let legalTargets = new Set();
+let lastMove = { from: "", to: "" };
 let busy = false;
+let online = false;
+let roomCode = "";
+let unsub = null;
+let opponent = null;
+let clocks = { w: 0, b: 0 };
+let timeControl = 0;
+let lastMoveAt = Date.now();
+let status = "active";        // active | waiting | checkmate | draw | flag | resigned | left
+let lowWarned = { w: false, b: false };
+let thinking = false;
 
-const gameIdFor = (a, b) => [a, b].sort().join("_");
+const lobby = { mode: "friend", theme: "classic", time: 0, side: "w", puzzle: 0, level: 2 };
 
-function board() {
-  return game.board(); // 8 rows of {type, color, square} | null
+// Small built-in puzzles. Every line was checked with chess.js.
+const PUZZLES = [
+  { title: "Back-rank mate", fen: "6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1", moves: ["Ra8#"] },
+  { title: "Scholar's mate", fen: "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR w KQkq - 4 4", moves: ["Qxf7#"] },
+  { title: "Smothered mate", fen: "6rk/6pp/8/4N3/8/8/8/6K1 w - - 0 1", moves: ["Nf7#"] },
+  { title: "Take the last rank", fen: "2r3k1/5ppp/8/8/8/8/5PPP/2R3K1 w - - 0 1", moves: ["Rxc8#"] },
+  { title: "Rook on the eighth", fen: "4k3/8/4K3/8/8/8/8/7R w - - 0 1", moves: ["Rh8#"] },
+  { title: "Ladder mate in two", fen: "7k/8/8/8/8/8/R7/1R5K w - - 0 1", moves: ["Ra7", "Kg8", "Rb8#"] },
+  { title: "Promote with check", fen: "6k1/P5pp/8/8/8/8/8/6K1 w - - 0 1", moves: ["a8=Q+", "Kf7"] }
+];
+
+let puzzle = null;
+let puzzleStep = 0;
+let puzzleDone = false;
+
+// ---------------------------------------------------------------------------
+// sound
+// ---------------------------------------------------------------------------
+const audioCache = {};
+function playSound(name) {
+  try {
+    if (!audioCache[name]) audioCache[name] = new Audio(`${ROOT}assets/sounds/${name}.mp3`);
+    const a = audioCache[name];
+    a.currentTime = 0;
+    a.volume = 0.55;
+    a.play().catch(() => {});
+  } catch (e) { /* autoplay blocked — fine */ }
 }
 
-function render() {
-  const el = $("chess-board");
-  const flipped = myColor === "b";
-  const rows = board();
-  const order = flipped ? [...rows].reverse().map((r) => [...r].reverse()) : rows;
-
-  el.innerHTML = order.map((row, ri) => row.map((sq, ci) => {
-    if (!sq) {
-      const light = (ri + ci) % 2 === 0;
-      return `<button class="sq ${light ? "light" : "dark"}" data-square="${squareName(ri, ci, flipped)}" type="button"></button>`;
-    }
-    const name = squareName(ri, ci, flipped);
-    const light = (ri + ci) % 2 === 0;
-    const sel = selected === name ? " selected" : "";
-    return `<button class="sq ${light ? "light" : "dark"}${sel}" data-square="${name}" type="button">
-        <span class="piece ${sq.color === "w" ? "white" : "black"}">${GLYPH[sq.color][sq.type]}</span>
-      </button>`;
-  }).join("")).join("");
-}
-
+// ---------------------------------------------------------------------------
+// board rendering
+// ---------------------------------------------------------------------------
 function squareName(rowIndex, colIndex, flipped) {
   const files = flipped ? "hgfedcba" : "abcdefgh";
   const ranks = flipped ? "12345678" : "87654321";
   return files[colIndex] + ranks[rowIndex];
 }
 
+function renderBoard() {
+  const el = $("chess-board");
+  const flipped = myColor === "b";
+  const rows = chess.board();
+  const order = flipped ? [...rows].reverse().map((r) => [...r].reverse()) : rows;
+
+  el.innerHTML = order.map((row, ri) => row.map((sq, ci) => {
+    const name = squareName(ri, ci, flipped);
+    const light = (ri + ci) % 2 === 0;
+    const piece = sq ? `<span class="piece ${sq.color === "w" ? "white" : "black"}">${GLYPH[sq.color][sq.type]}</span>` : "";
+    const cls = ["sq", light ? "light" : "dark"];
+    if (selected === name) cls.push("selected");
+    if (lastMove.from === name || lastMove.to === name) cls.push("lastmove");
+    if (legalTargets.has(name)) cls.push(sq ? "hint-capture" : "hint");
+    if (sq && sq.type === "k" && chess.inCheck() && sq.color === chess.turn()) cls.push("check");
+    const coord = [];
+    if (ci === 0) coord.push(`<span class="coord coord-rank">${name[1]}</span>`);
+    if (ri === 7) coord.push(`<span class="coord coord-file">${name[0]}</span>`);
+    return `<button class="${cls.join(" ")}" data-square="${name}" type="button" aria-label="${name}">${piece}${coord.join("")}</button>`;
+  }).join("")).join("");
+}
+
 function renderStatus() {
   const el = $("chess-status");
-  if (game.isCheckmate()) {
-    const winner = game.turn() === "w" ? "Black" : "White";
+  if (puzzle) {
+    if (puzzleDone) { el.textContent = "Solved — " + puzzle.title + "."; el.className = "chess-status done"; return; }
+    el.textContent = chess.turn() === myColor ? "Your move — find the best move." : "…";
+    el.className = "chess-status" + (chess.turn() === myColor ? " mine" : "");
+    return;
+  }
+  if (status === "waiting") { el.textContent = "Waiting for your friend to join…"; el.className = "chess-status"; return; }
+  if (status === "left") { el.textContent = "Your friend left the game."; el.className = "chess-status done"; return; }
+  if (status === "resigned") { el.textContent = "You resigned."; el.className = "chess-status done"; return; }
+  if (status === "flag") { el.textContent = "Time out — the clock ran out."; el.className = "chess-status done"; return; }
+  if (chess.isCheckmate()) {
+    const winner = chess.turn() === "w" ? "Black" : "White";
     el.textContent = `Checkmate — ${winner} wins.`;
     el.className = "chess-status done";
     return;
   }
-  if (game.isDraw()) { el.textContent = "Draw."; el.className = "chess-status done"; return; }
-  if (game.isStalemate()) { el.textContent = "Stalemate — draw."; el.className = "chess-status done"; return; }
-  const mine = game.turn() === myColor;
+  if (chess.isStalemate()) { el.textContent = "Stalemate — draw."; el.className = "chess-status done"; return; }
+  if (chess.isThreefoldRepetition()) { el.textContent = "Draw — repetition."; el.className = "chess-status done"; return; }
+  if (chess.isInsufficientMaterial()) { el.textContent = "Draw — not enough pieces."; el.className = "chess-status done"; return; }
+  if (chess.isDraw()) { el.textContent = "Draw — 50-move rule."; el.className = "chess-status done"; return; }
+  if (thinking) { el.textContent = "Thinking…"; el.className = "chess-status"; return; }
+  const mine = chess.turn() === myColor;
   el.textContent = mine
-    ? (game.inCheck() ? "Your move — you are in check." : "Your move.")
+    ? (chess.inCheck() ? "Your move — you are in check." : "Your move.")
     : "Waiting for the other player…";
   el.className = "chess-status" + (mine ? " mine" : "");
 }
 
 function renderPlayers() {
-  const top = myColor === "w" ? peer : state.profile;
-  const bottom = myColor === "w" ? state.profile : peer;
+  const top = myColor === "w" ? opponent : profile;
+  const bottom = myColor === "w" ? profile : opponent;
   $("cp-top-name").textContent = top.displayName;
-  $("cp-top-avatar").src = avatarUrl(top.avatar);
-  $("cp-top-color").textContent = myColor === "w" ? "black" : "white";
+  $("cp-top-avatar").src = top.bot ? `${ROOT}assets/img/logo-mark.png` : avatarUrl(top.avatar);
   $("cp-bottom-name").textContent = bottom.displayName;
-  $("cp-bottom-avatar").src = avatarUrl(bottom.avatar);
-  $("cp-bottom-color").textContent = myColor === "w" ? "white" : "black";
+  $("cp-bottom-avatar").src = bottom.bot ? `${ROOT}assets/img/logo-mark.png` : avatarUrl(bottom.avatar);
+  $("row-top").classList.toggle("turn", chess.turn() !== myColor);
+  $("row-bottom").classList.toggle("turn", chess.turn() === myColor);
+  renderCaptured();
 }
 
-async function saveGame() {
-  await fs.setDoc(fs.doc("games", gameId), {
-    players: [me, peer.uid],
-    fen: game.fen(),
-    moves: game.history(),
-    white: myColor === "w" ? me : peer.uid,
-    black: myColor === "w" ? peer.uid : me,
-    updatedAt: fs.serverTimestamp(),
-    createdAt: fs.serverTimestamp()
-  }, { merge: true });
+function renderCaptured() {
+  // count what is missing compared with the starting army
+  const start = { p: 8, n: 2, b: 2, r: 2, q: 1 };
+  const onBoard = { w: { p: 0, n: 0, b: 0, r: 0, q: 0 }, b: { p: 0, n: 0, b: 0, r: 0, q: 0 } };
+  for (const row of chess.board()) for (const sq of row) {
+    if (sq && sq.type !== "k") onBoard[sq.color][sq.type]++;
+  }
+  const missing = (color) => {
+    const out = [];
+    for (const t of ["q", "r", "b", "n", "p"]) {
+      const n = start[t] - onBoard[color][t];
+      for (let i = 0; i < n; i++) out.push(GLYPH[color][t]);
+    }
+    return out.join(" ");
+  };
+  // white captured = black pieces missing, and vice versa
+  $("cp-top-captured").textContent = missing(myColor === "w" ? "b" : "w");
+  $("cp-bottom-captured").textContent = missing(myColor === "w" ? "w" : "b");
 }
 
-function onSquare(name) {
-  if (busy) return;
-  const piece = game.get(name);
+function renderMoves() {
+  const list = $("chess-moves");
+  const hist = chess.history();
+  if (!hist.length) { list.innerHTML = '<li class="cm-empty">No moves yet.</li>'; return; }
+  const rows = [];
+  for (let i = 0; i < hist.length; i += 2) {
+    rows.push(`<li><span class="cm-n">${i / 2 + 1}.</span> ${esc(hist[i])}${hist[i + 1] ? " " + esc(hist[i + 1]) : ""}</li>`);
+  }
+  list.innerHTML = rows.join("");
+  list.scrollTop = list.scrollHeight;
+}
+
+function renderClocks() {
+  const on = timeControl > 0;
+  $("clock-top").classList.toggle("off", !on);
+  $("clock-bottom").classList.toggle("off", !on);
+  if (!on) return;
+  const turn = chess.turn();
+  const elapsed = status === "active" ? (Date.now() - lastMoveAt) / 1000 : 0;
+  const rem = (c) => Math.max(0, clocks[c] - (c === turn ? elapsed : 0));
+  const topColor = myColor === "w" ? "b" : "w";
+  setClock($("clock-top"), rem(topColor), turn === topColor, topColor);
+  setClock($("clock-bottom"), rem(myColor), turn === myColor, myColor);
+}
+
+function setClock(el, seconds, active, color) {
+  el.textContent = fmtClock(seconds);
+  el.classList.toggle("active", active);
+  el.classList.toggle("low", seconds < 30);
+  if (seconds < 30 && active && !lowWarned[color]) { lowWarned[color] = true; playSound("lowtime"); }
+}
+
+function fmtClock(s) {
+  s = Math.max(0, Math.ceil(s));
+  const m = Math.floor(s / 60);
+  return `${m}:${String(s % 60).padStart(2, "0")}`;
+}
+
+function renderAll() {
+  renderBoard();
+  renderStatus();
+  renderClocks();
+  renderMoves();
+  renderPlayers();
+}
+
+// ---------------------------------------------------------------------------
+// moves
+// ---------------------------------------------------------------------------
+function applyMove(move) {
+  const mover = chess.turn();
+  const capture = !!move.captured;
+  chess.move(move);
+  lastMove = { from: move.from, to: move.to };
+
+  if (timeControl > 0) {
+    const now = Date.now();
+    clocks[mover] = Math.max(0, clocks[mover] - (now - lastMoveAt) / 1000);
+    lastMoveAt = now;
+  }
+
+  if (chess.isCheckmate()) playSound("notify");
+  else if (chess.inCheck()) playSound("notify");
+  else if (capture) playSound("capture");
+  else playSound("move");
+}
+
+async function pushOnline() {
+  if (!online) return;
+  const data = {
+    fen: chess.fen(),
+    moves: chess.history(),
+    turn: chess.turn(),
+    clocks,
+    lastMoveAt,
+    status: chess.isCheckmate() ? "checkmate" : chess.isDraw() ? "draw" : "active",
+    updatedAt: fs.serverTimestamp()
+  };
+  try { await fs.updateDoc(fs.doc("games", roomCode), data); }
+  catch (e) { toast("Could not save the move: " + (e.code || e.message)); }
+}
+
+function isPromotion(from, to) {
+  const piece = chess.get(from);
+  return piece && piece.type === "p" && (to[1] === "8" || to[1] === "1");
+}
+
+function askPromotion() {
+  return new Promise((resolve) => {
+    const box = $("promo");
+    box.hidden = false;
+    const onPick = (e) => {
+      const btn = e.target.closest("[data-promo]");
+      if (!btn) return;
+      box.hidden = true;
+      box.removeEventListener("click", onPick);
+      resolve(btn.dataset.promo);
+    };
+    box.addEventListener("click", onPick);
+  });
+}
+
+async function onSquare(name) {
+  if (busy || status !== "active" || chess.isGameOver()) return;
+  if (chess.turn() !== myColor) return;
 
   if (selected) {
-    if (name === selected) { selected = null; render(); return; }
-    const move = { from: selected, to: name };
-    // promotion: always queen (simple and legal)
-    if (game.get(selected) && game.get(selected).type === "p" &&
-        (name[1] === "8" || name[1] === "1")) move.promotion = "q";
-    try {
-      game.move(move);
-      selected = null;
-      render(); renderStatus();
+    if (name === selected) { selected = null; legalTargets = new Set(); renderBoard(); return; }
+
+    const from = selected;
+    if (!legalTargets.has(name)) {          // clicked somewhere it cannot go
+      const piece = chess.get(name);
+      if (piece && piece.color === myColor) {
+        selected = name;
+        legalTargets = new Set(chess.moves({ square: name, verbose: true }).map((m) => m.to));
+        renderBoard();
+      } else {
+        selected = null; legalTargets = new Set(); renderBoard();
+      }
+      return;
+    }
+
+    const move = { from, to: name };
+    if (isPromotion(from, name)) {
       busy = true;
-      saveGame().catch((e) => toast("Could not save the move: " + (e.code || e.message))).finally(() => { busy = false; });
-    } catch (e) {
-      selected = null;
-      render();
+      const promo = await askPromotion();
+      busy = false;
+      move.promotion = promo;
+    }
+
+    let ok = true;
+    try { applyMove(move); } catch (e) { ok = false; }
+    selected = null;
+    legalTargets = new Set();
+    if (!ok) { renderBoard(); return; }
+
+    renderAll();
+
+    const done = chess.isCheckmate() || chess.isDraw() || chess.isGameOver();
+    if (puzzle) {
+      puzzleCheck();
+    } else if (online) {
+      pushOnline();
+    } else if (!done) {
+      botTurn();
     }
     return;
   }
 
-  if (piece && piece.color === myColor && game.turn() === myColor) {
+  const piece = chess.get(name);
+  if (piece && piece.color === myColor) {
     selected = name;
-    render();
+    legalTargets = new Set(chess.moves({ square: name, verbose: true }).map((m) => m.to));
+    renderBoard();
   }
 }
 
-async function openGame(uid) {
-  peer = await getMyProfile(uid).catch(() => null);
-  if (!peer) { toast("That account was not found."); return; }
+// ---------------------------------------------------------------------------
+// bot — negamax with alpha-beta, piece-square tables, three strengths
+// ---------------------------------------------------------------------------
+const VALUE = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 0 };
 
-  gameId = gameIdFor(me, uid);
-  myColor = me < uid ? "w" : "b";
+const PST = {
+  p: [0,0,0,0,0,0,0,0, 50,50,50,50,50,50,50,50, 10,10,20,30,30,20,10,10, 5,5,10,25,25,10,5,5, 0,0,0,20,20,0,0,0, 5,-5,-10,0,0,-10,-5,5, 5,10,10,-20,-20,10,10,5, 0,0,0,0,0,0,0,0],
+  n: [-50,-40,-30,-30,-30,-30,-40,-50, -40,-20,0,0,0,0,-20,-40, -30,0,10,15,15,10,0,-30, -30,5,15,20,20,15,5,-30, -30,0,15,20,20,15,0,-30, -30,5,10,15,15,10,5,-30, -40,-20,0,5,5,0,-20,-40, -50,-40,-30,-30,-30,-30,-40,-50],
+  b: [-20,-10,-10,-10,-10,-10,-10,-20, -10,0,0,0,0,0,0,-10, -10,0,5,10,10,5,0,-10, -10,5,5,10,10,5,5,-10, -10,0,10,10,10,10,0,-10, -10,10,10,10,10,10,10,-10, -10,5,0,0,0,0,5,-10, -20,-10,-10,-10,-10,-10,-10,-20],
+  r: [0,0,0,0,0,0,0,0, 5,10,10,10,10,10,10,5, -5,0,0,0,0,0,0,-5, -5,0,0,0,0,0,0,-5, -5,0,0,0,0,0,0,-5, -5,0,0,0,0,0,0,-5, -5,0,0,0,0,0,0,-5, 0,0,0,5,5,0,0,0],
+  q: [-20,-10,-10,-5,-5,-10,-10,-20, -10,0,0,0,0,0,0,-10, -10,0,5,5,5,5,0,-10, -5,0,5,5,5,5,0,-5, 0,0,5,5,5,5,0,-5, -10,5,5,5,5,5,0,-10, -10,0,5,0,0,0,0,-10, -20,-10,-10,-5,-5,-10,-10,-20],
+  k: [-30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30, -20,-30,-30,-40,-40,-30,-30,-20, -10,-20,-20,-20,-20,-20,-20,-10, 20,20,0,0,0,0,20,20, 20,30,10,0,0,10,30,20]
+};
 
-  $("chess-picker").classList.add("hidden");
+function evaluate(game) {
+  let score = 0;
+  const b = game.board();
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+    const sq = b[r][c];
+    if (!sq) continue;
+    const idx = r * 8 + c;
+    const t = PST[sq.type] ? PST[sq.type][sq.color === "w" ? idx : (idx ^ 56)] : 0;
+    const v = VALUE[sq.type] + t;
+    score += sq.color === "w" ? v : -v;
+  }
+  return score;
+}
+
+function orderMoves(moves) {
+  return moves.sort((a, b) => {
+    const av = (a.captured ? VALUE[a.captured] : 0) + (a.promotion ? 800 : 0) + (a.san.includes("+") ? 50 : 0);
+    const bv = (b.captured ? VALUE[b.captured] : 0) + (b.promotion ? 800 : 0) + (b.san.includes("+") ? 50 : 0);
+    return bv - av;
+  });
+}
+
+function negamax(game, depth, alpha, beta) {
+  if (game.isCheckmate()) return -99999 - depth;
+  if (game.isDraw() || game.isStalemate()) return 0;
+  if (depth === 0) return game.turn() === "w" ? evaluate(game) : -evaluate(game);
+
+  let best = -Infinity;
+  for (const m of orderMoves(game.moves({ verbose: true }))) {
+    game.move(m);
+    const s = -negamax(game, depth - 1, -beta, -alpha);
+    game.undo();
+    if (s > best) best = s;
+    if (best > alpha) alpha = best;
+    if (alpha >= beta) break;
+  }
+  return best;
+}
+
+function pickMove(game, level) {
+  const depth = Math.max(1, Math.min(3, level));
+  const moves = orderMoves(game.moves({ verbose: true }));
+  if (!moves.length) return null;
+
+  const scored = [];
+  for (const m of moves) {
+    game.move(m);
+    const s = -negamax(game, depth - 1, -Infinity, Infinity);
+    game.undo();
+    scored.push({ m, s });
+  }
+  scored.sort((a, b) => b.s - a.s);
+
+  if (level <= 1) {
+    // easy: pick randomly among the top few, so it makes mistakes
+    const pool = scored.slice(0, Math.min(4, scored.length));
+    return pool[Math.floor(Math.random() * pool.length)].m;
+  }
+  return scored[0].m;
+}
+
+function botTurn() {
+  if (online || chess.isGameOver()) return;
+  if (chess.turn() === myColor) return;
+  busy = true;
+  thinking = true;
+  renderStatus();
+  setTimeout(() => {
+    try {
+      const m = pickMove(chess, lobby.level);
+      if (m) applyMove(m);
+    } catch (e) { console.error(e); }
+    busy = false;
+    thinking = false;
+    renderAll();
+  }, 260);
+}
+
+// ---------------------------------------------------------------------------
+// puzzles
+// ---------------------------------------------------------------------------
+function startPuzzle(index) {
+  const p = PUZZLES[index] || PUZZLES[0];
+  online = false;
+  if (unsub) { unsub(); unsub = null; }
+  roomCode = "";
+  puzzle = p;
+  puzzleStep = 0;
+  puzzleDone = false;
+  chess = new Chess(p.fen);
+  myColor = chess.turn();
+  selected = null;
+  legalTargets = new Set();
+  lastMove = { from: "", to: "" };
+  timeControl = 0;
+  status = "active";
+  opponent = { bot: true, displayName: "Puzzle", avatar: "avatar-1" };
+
+  $("chess-lobby").classList.add("hidden");
   $("chess-game").classList.remove("hidden");
-  $("chess-title").textContent = "Chess with " + peer.displayName;
-  $("chess-chat").href = `${ROOT}chat/?u=${encodeURIComponent(uid)}`;
-  $("chess-back").href = `${ROOT}chat/?u=${encodeURIComponent(uid)}`;
-  renderPlayers();
+  $("chess-room").classList.add("hidden");
+  $("chess-board").className = "chess-board board-" + lobby.theme;
+
+  renderAll();
+}
+
+function puzzleCheck() {
+  if (!puzzle || puzzleDone) return;
+  const played = chess.history().slice(-1)[0];
+  if (played !== puzzle.moves[puzzleStep]) {
+    chess.undo();
+    lastMove = { from: "", to: "" };
+    renderAll();
+    playSound("capture");
+    toast("Not the move — try again.");
+    return;
+  }
+  puzzleStep++;
+  playSound(chess.isCheckmate() ? "notify" : "move");
+
+  if (puzzleStep >= puzzle.moves.length) {
+    puzzleDone = true;
+    renderAll();
+    playSound("notify");
+    return;
+  }
+
+  busy = true;
+  setTimeout(() => {
+    try { chess.move(puzzle.moves[puzzleStep]); puzzleStep++; } catch (e) { console.error(e); }
+    busy = false;
+    if (puzzleStep >= puzzle.moves.length) puzzleDone = true;
+    renderAll();
+  }, 520);
+}
+
+// ---------------------------------------------------------------------------
+// online room
+// ---------------------------------------------------------------------------
+function makeCode() {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let out = "";
+  for (let i = 0; i < 6; i++) out += chars[Math.floor(Math.random() * chars.length)];
+  return out;
+}
+
+function applyDoc(data) {
+  if (data.fen) { try { chess = new Chess(data.fen); } catch (e) { /* keep local */ } }
+  clocks = data.clocks || { w: 0, b: 0 };
+  timeControl = data.timeControl || 0;
+  lastMoveAt = data.lastMoveAt || Date.now();
+  status = data.status || "active";
+  if (data.theme) $("chess-board").className = "chess-board board-" + data.theme;
+  renderAll();
+}
+
+async function openRoom(code) {
+  roomCode = code;
+  online = true;
+  $("chess-lobby").classList.add("hidden");
+  $("chess-game").classList.remove("hidden");
+  $("chess-room").classList.add("hidden");
 
   if (unsub) unsub();
-
-  unsub = fs.onSnapshot(fs.doc("games", gameId), async (snap) => {
-    if (snap.exists()) {
-      const data = snap.data();
-      try { game = new Chess(data.fen || undefined); } catch (e) { game = new Chess(); }
-      render(); renderStatus();
-    } else {
-      game = new Chess();
-      render(); renderStatus();
-      try { await saveGame(); } catch (e) { toast("Could not start the game: " + (e.code || e.message)); }
+  unsub = fs.onSnapshot(fs.doc("games", code), (snap) => {
+    if (!snap.exists()) {
+      status = "left";
+      renderStatus();
+      toast("That game ended.");
+      return;
     }
+    const data = snap.data();
+    const iAmHost = data.host === me;
+    myColor = data.white === me ? "w" : "b";
+    applyDoc(data);
+
+    if (data.status === "waiting") {
+      $("chess-room").classList.remove("hidden");
+      $("room-code").textContent = code;
+      $("cp-top-name").textContent = iAmHost ? "Waiting for a friend…" : "…";
+      renderStatus();
+      return;
+    }
+
+    $("chess-room").classList.add("hidden");
+    renderPlayers();
   }, (err) => {
     console.error(err);
     toast("Could not load the game: " + (err.code || err.message));
   });
-
-  render();
 }
 
+async function createRoom(guestUid) {
+  const code = makeCode();
+  myColor = "w";
+  chess = new Chess();
+  selected = null;
+  legalTargets = new Set();
+  clocks = { w: lobby.time, b: lobby.time };
+  timeControl = lobby.time;
+  lastMoveAt = Date.now();
+  status = guestUid ? "active" : "waiting";
+
+  const data = {
+    code, host: me, guest: guestUid || null,
+    white: me, black: guestUid || null,
+    theme: lobby.theme, timeControl: lobby.time,
+    fen: chess.fen(), moves: [], turn: "w",
+    clocks, lastMoveAt, status,
+    createdAt: fs.serverTimestamp(), updatedAt: fs.serverTimestamp()
+  };
+
+  try { await fs.setDoc(fs.doc("games", code), data); }
+  catch (e) { toast("Could not create the game: " + (e.code || e.message)); return; }
+
+  if (guestUid) opponent = await getMyProfile(guestUid).catch(() => null);
+  await openRoom(code);
+  if (guestUid && opponent) renderPlayers();
+}
+
+async function joinRoom(code) {
+  const clean = String(code || "").trim().toUpperCase();
+  if (clean.length !== 6) return toast("Room codes are 6 characters.");
+  try {
+    const snap = await fs.getDoc(fs.doc("games", clean));
+    if (!snap.exists()) return toast("No game with that code.");
+    const data = snap.data();
+    if (data.guest && data.guest !== me) return toast("That room is already full.");
+    if (data.host === me) return openRoom(clean);
+
+    if (!data.guest) {
+      await fs.updateDoc(fs.doc("games", clean), {
+        guest: me, black: me, status: "active", lastMoveAt: Date.now(), updatedAt: fs.serverTimestamp()
+      });
+    }
+    opponent = await getMyProfile(data.host).catch(() => null);
+    await openRoom(clean);
+  } catch (e) {
+    toast("Could not join: " + (e.code || e.message));
+  }
+}
+
+// ---------------------------------------------------------------------------
+// lobby
+// ---------------------------------------------------------------------------
+function wireChipRow(id, key, parse) {
+  const row = $(id);
+  if (!row) return;
+  row.addEventListener("click", (e) => {
+    const btn = e.target.closest(".chip");
+    if (!btn) return;
+    row.querySelectorAll(".chip").forEach((c) => c.classList.remove("on"));
+    btn.classList.add("on");
+    lobby[key] = parse(btn.dataset[key]);
+    if (key === "theme" || key === "side") renderPreview();
+  });
+}
+
+function renderPreview() {
+  const el = $("theme-preview");
+  if (!el) return;
+  el.className = "chess-board theme-preview board-" + lobby.theme;
+  const flipped = lobby.side === "b";
+  const rows = new Chess().board();
+  const order = flipped ? [...rows].reverse().map((r) => [...r].reverse()) : rows;
+  el.innerHTML = order.map((row, ri) => row.map((sq, ci) => {
+    const light = (ri + ci) % 2 === 0;
+    const piece = sq ? `<span class="piece ${sq.color === "w" ? "white" : "black"}">${GLYPH[sq.color][sq.type]}</span>` : "";
+    return `<span class="sq ${light ? "light" : "dark"}">${piece}</span>`;
+  }).join("")).join("");
+}
+
+function startBotGame() {
+  online = false;
+  if (unsub) { unsub(); unsub = null; }
+  roomCode = "";
+  puzzle = null;
+  chess = new Chess();
+  selected = null;
+  legalTargets = new Set();
+  clocks = { w: lobby.time, b: lobby.time };
+  timeControl = lobby.time;
+  lastMoveAt = Date.now();
+  status = "active";
+  lowWarned = { w: false, b: false };
+
+  myColor = lobby.side === "r" ? (Math.random() < 0.5 ? "w" : "b") : lobby.side;
+  opponent = { bot: true, displayName: "Bot", avatar: "avatar-1" };
+
+  $("chess-lobby").classList.add("hidden");
+  $("chess-game").classList.remove("hidden");
+  $("chess-room").classList.add("hidden");
+  $("chess-board").className = "chess-board board-" + lobby.theme;
+
+  renderAll();
+  if (myColor === "b") botTurn();
+}
+
+function backToLobby() {
+  if (unsub) { unsub(); unsub = null; }
+  online = false;
+  roomCode = "";
+  puzzle = null;
+  puzzleDone = false;
+  status = "active";
+  $("chess-game").classList.add("hidden");
+  $("chess-lobby").classList.remove("hidden");
+}
+
+// ---------------------------------------------------------------------------
+// boot
+// ---------------------------------------------------------------------------
 async function boot() {
   const st = await authReady();
   if (!st.ready) return;
@@ -165,46 +651,106 @@ async function boot() {
   if (!st.profile) { location.href = "../setup.html"; return; }
 
   me = st.user.uid;
+  profile = st.profile;
   $("chess-layout").classList.remove("hidden");
+
+  wireChipRow("opt-mode", "mode", (v) => v);
+  wireChipRow("opt-theme", "theme", (v) => v);
+  wireChipRow("opt-time", "time", (v) => Number(v));
+  wireChipRow("opt-side", "side", (v) => v);
+  wireChipRow("opt-puzzle", "puzzle", (v) => Number(v));
+  wireChipRow("opt-level", "level", (v) => Number(v));
+
+  const syncOptions = () => {
+    $("opt-side-wrap").classList.toggle("hidden", lobby.mode !== "bot");
+    $("opt-level-wrap").classList.toggle("hidden", lobby.mode !== "bot");
+    $("opt-puzzle-wrap").classList.toggle("hidden", lobby.mode !== "puzzle");
+    $("opt-time-wrap").classList.toggle("hidden", lobby.mode === "puzzle");
+  };
+  $("opt-mode").addEventListener("click", syncOptions);
+  syncOptions();
+  renderPreview();
+
+  $("start-game").addEventListener("click", () => {
+    if (lobby.mode === "puzzle") startPuzzle(lobby.puzzle);
+    else if (lobby.mode === "bot") startBotGame();
+    else createRoom(null);
+  });
+
+  $("join-btn").addEventListener("click", () => joinRoom($("join-code").value));
+  $("join-code").addEventListener("keydown", (e) => { if (e.key === "Enter") joinRoom($("join-code").value); });
 
   $("chess-board").addEventListener("click", (e) => {
     const sq = e.target.closest(".sq");
     if (sq) onSquare(sq.dataset.square);
   });
 
-  $("chess-new").addEventListener("click", async () => {
-    if (!confirm("Start a new game? The current one will be reset for both players.")) return;
-    game = new Chess();
-    selected = null;
-    render(); renderStatus();
-    try { await saveGame(); toast("New game started."); }
-    catch (e) { toast("Could not reset: " + (e.code || e.message)); }
+  $("leave-game")?.addEventListener("click", async () => {
+    if (online && roomCode) {
+      try { await fs.deleteDoc(fs.doc("games", roomCode)); } catch (e) { /* ignore */ }
+    }
+    backToLobby();
   });
 
-  $("chess-copy").addEventListener("click", async () => {
-    const link = location.origin + ROOT + "chess/?u=" + encodeURIComponent(peer ? peer.uid : "");
-    try { await navigator.clipboard.writeText(link); toast("Invite link copied."); }
-    catch (e) { toast(link); }
+  $("new-game").addEventListener("click", backToLobby);
+
+  $("resign-btn").addEventListener("click", async () => {
+    if (status !== "active" || chess.isGameOver()) return;
+    status = "resigned";
+    if (online && roomCode) {
+      fs.updateDoc(fs.doc("games", roomCode), { status: "resigned", updatedAt: fs.serverTimestamp() }).catch(() => {});
+    }
+    renderStatus();
+    $("rematch-btn").hidden = false;
   });
 
+  $("rematch-btn").addEventListener("click", async () => {
+    if (online && roomCode) {
+      try {
+        await fs.updateDoc(fs.doc("games", roomCode), {
+          fen: new Chess().fen(), moves: [], turn: "w",
+          status: "active", clocks: { w: timeControl, b: timeControl },
+          lastMoveAt: Date.now(), updatedAt: fs.serverTimestamp()
+        });
+      } catch (e) { toast("Could not restart: " + (e.code || e.message)); }
+      $("rematch-btn").hidden = true;
+      return;
+    }
+    if (puzzle) { startPuzzle(lobby.puzzle); return; }
+    startBotGame();
+  });
+
+  const copy = async (text, label) => {
+    try { await navigator.clipboard.writeText(text); toast(label); }
+    catch (e) { toast(text); }
+  };
+  $("copy-code").addEventListener("click", () => copy(roomCode, "Code copied."));
+  $("copy-link").addEventListener("click", () => copy(location.origin + ROOT + "chess/?room=" + roomCode, "Invite link copied."));
+
+  // clocks tick
+  setInterval(() => {
+    if (timeControl <= 0) return;
+    renderClocks();
+    if (status === "active" && !$("chess-game").classList.contains("hidden")) checkFlag();
+  }, 200);
+
+  const room = params.get("room");
   const peerUid = params.get("u");
-  if (peerUid) { await openGame(peerUid); return; }
+  if (room) { await joinRoom(room); return; }
+  if (peerUid) { await createRoom(peerUid); return; }
+}
 
-  // no ?u= — let the user pick a friend
-  $("chess-picker").classList.remove("hidden");
-  try {
-    const ids = await getFriends(me);
-    const profiles = (await Promise.all(ids.map((id) => getMyProfile(id).catch(() => null)))).filter(Boolean);
-    $("chess-friends").innerHTML = profiles.length
-      ? profiles.map((u) => `
-          <a class="person-row" href="${ROOT}chess/?u=${encodeURIComponent(u.uid)}">
-            <img class="avatar avatar-36" src="${avatarUrl(u.avatar)}" alt="">
-            <span class="pr-text"><span class="pr-name">${esc(u.displayName)}</span><br><span class="pr-sub">@${esc(u.username)}</span></span>
-            <span class="pr-sub">Play →</span>
-          </a>`).join("")
-      : '<p class="muted small">No friends yet. Add someone from Search people, then invite them here.</p>';
-  } catch (e) {
-    $("chess-friends").innerHTML = '<p class="muted small">Could not load friends.</p>';
+function checkFlag() {
+  const turn = chess.turn();
+  const elapsed = (Date.now() - lastMoveAt) / 1000;
+  if (clocks[turn] - elapsed <= 0) {
+    clocks[turn] = 0;
+    status = "flag";
+    playSound("lowtime");
+    renderStatus();
+    if (online && roomCode) {
+      fs.updateDoc(fs.doc("games", roomCode), { status: "flag", clocks, updatedAt: fs.serverTimestamp() }).catch(() => {});
+    }
   }
 }
 

@@ -31,8 +31,10 @@ export const APP_CONFIG = {
   messageMaxWords: 200,
   rateLimitPerMinute: 10,
   messageTtlHours: 24,
-  // Shown in the footer so users can confirm which build they are on.
-  build: "2026.12.30.13"
+  // Public version shown in the footer.
+  version: "1.14",
+  // Internal build stamp — used to version asset URLs (?v=) so browsers pick up new files.
+  build: "2026.12.30.23"
 };
 
 export function isConfigured() {

@@ -10,7 +10,7 @@
   <link rel="icon" type="image/png" href="assets/img/logo-mark.png">
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
   <link rel="dns-prefetch" href="https://www.gstatic.com">
-  <link rel="stylesheet" href="assets/css/styles.css?v=2026.12.30.13">
+  <link rel="stylesheet" href="assets/css/styles.css?v=2026.12.30.23">
 </head>
 <body data-page="settings">
 <header id="site-header" class="site-header"></header>
@@ -38,6 +38,20 @@
               <div class="sr-desc">Light or dark interface. Saved on this device.</div>
             </div>
             <button class="btn btn-sm" id="theme-btn" type="button">Toggle theme</button>
+          </div>
+          <div class="settings-row">
+            <div>
+              <div class="sr-label">Notifications</div>
+              <div class="sr-desc">Show a desktop notification when a message arrives while this tab is in the background.</div>
+            </div>
+            <button class="switch" id="notify-switch" type="button" role="switch" aria-checked="false" aria-label="Notifications"></button>
+          </div>
+          <div class="settings-row">
+            <div>
+              <div class="sr-label">Winter theme</div>
+              <div class="sr-desc">Falling snow and a cooler background. Turn it off any time.</div>
+            </div>
+            <button class="switch" id="winter-switch" type="button" role="switch" aria-checked="true" aria-label="Winter theme"></button>
           </div>
         </div>
 
@@ -131,18 +145,7 @@
   </main>
 </div>
 <footer id="site-footer" class="site-footer"></footer>
-<script>
-  // Shown only when the file is opened straight from disk (file://), where ES modules cannot load.
-  if (location.protocol === "file:") {
-    document.addEventListener("DOMContentLoaded", function () {
-      var n = document.createElement("div");
-      n.className = "notice danger file-notice";
-      n.innerHTML = "<strong>Opened as a file.</strong> This app needs http(s) — browsers block JavaScript modules on <code>file://</code>, so sign-in and the header cannot run. Deploy the folder to GitHub Pages, or serve it locally.";
-      document.body.insertBefore(n, document.body.firstChild);
-    });
-  }
-</script>
-<script type="module" src="assets/js/shell.js?v=2026.12.30.13"></script>
-<script type="module" src="assets/js/page-settings.js?v=2026.12.30.13"></script>
+<script type="module" src="assets/js/shell.js?v=2026.12.30.23"></script>
+<script type="module" src="assets/js/page-settings.js?v=2026.12.30.23"></script>
 </body>
 </html>

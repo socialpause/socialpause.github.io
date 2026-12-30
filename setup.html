@@ -13,7 +13,7 @@
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.0.0/firebase-app.js">
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.0.0/firebase-auth.js">
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js">
-  <link rel="stylesheet" href="assets/css/styles.css?v=2026.12.30.13">
+  <link rel="stylesheet" href="assets/css/styles.css?v=2026.12.30.23">
 </head>
 <body data-page="setup">
 <header id="site-header" class="site-header"></header>
@@ -60,18 +60,7 @@
   </main>
 </div>
 <footer id="site-footer" class="site-footer"></footer>
-<script>
-  // Shown only when the file is opened straight from disk (file://), where ES modules cannot load.
-  if (location.protocol === "file:") {
-    document.addEventListener("DOMContentLoaded", function () {
-      var n = document.createElement("div");
-      n.className = "notice danger file-notice";
-      n.innerHTML = "<strong>Opened as a file.</strong> This app needs http(s) — browsers block JavaScript modules on <code>file://</code>, so sign-in and the header cannot run. Deploy the folder to GitHub Pages, or serve it locally.";
-      document.body.insertBefore(n, document.body.firstChild);
-    });
-  }
-</script>
-<script type="module" src="assets/js/shell.js?v=2026.12.30.13"></script>
-<script type="module" src="assets/js/page-setup.js?v=2026.12.30.13"></script>
+<script type="module" src="assets/js/shell.js?v=2026.12.30.23"></script>
+<script type="module" src="assets/js/page-setup.js?v=2026.12.30.23"></script>
 </body>
 </html>

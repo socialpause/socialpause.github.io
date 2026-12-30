@@ -318,3 +318,21 @@ export async function searchUsers(term) {
   out.sort((a, b) => (a.username || "").localeCompare(b.username || ""));
   return out.slice(0, 20);
 }
+
+/** A few other people to show on the explore page (no friends, no self). */
+export async function getSuggestedPeople(uid, excludeIds = [], limit = 24) {
+  const snap = await fs.getDocs(fs.query(fs.collection("users"), fs.limit(60)));
+  const skip = new Set([uid, ...excludeIds]);
+  const out = [];
+  snap.forEach((d) => {
+    if (skip.has(d.id)) return;
+    const u = { uid: d.id, ...d.data() };
+    if (u.username) out.push(u);
+  });
+  // shuffle so the grid is not always the same order
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out.slice(0, limit);
+}

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Chess · socialpause</title>
-  <meta name="description" content="Play chess with a friend on socialpause.">
+  <meta name="description" content="Play chess with a friend or the bot on socialpause.">
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#17150f">
   <link rel="icon" type="image/png" href="../assets/img/logo-mark.png">
@@ -13,7 +13,7 @@
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.0.0/firebase-app.js">
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.0.0/firebase-auth.js">
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js">
-  <link rel="stylesheet" href="../assets/css/styles.css?v=2026.12.30.13">
+  <link rel="stylesheet" href="../assets/css/styles.css?v=2026.12.30.23">
 </head>
 <body data-page="chess" data-root="../">
 <header id="site-header" class="site-header"></header>
@@ -23,55 +23,167 @@
 
     <div id="chess-gate" class="empty-state hidden">
       <h2>Sign in to play</h2>
-      <p>Chess is played with a friend from your friend list.</p>
+      <p>Chess needs an account — so your games have a name on them.</p>
       <a class="btn btn-primary" href="../index.html">Go to sign in</a>
     </div>
 
     <div id="chess-layout" class="hidden">
-      <div class="page-narrow chess-wrap">
+      <div class="chess-shell">
         <div class="chess-head">
           <div>
             <div class="eyebrow">Chess</div>
-            <h1 id="chess-title">Play chess</h1>
+            <h1>Play chess</h1>
           </div>
           <div class="chess-head-actions">
-            <a class="btn btn-sm" id="chess-back" href="../chat/">Back to chat</a>
+            <a class="btn btn-sm" href="../chat/">Back to chat</a>
           </div>
         </div>
 
-        <div id="chess-picker" class="card hidden">
-          <h2>Pick a friend</h2>
-          <p class="muted small">One game per pair — both of you see the same board, live.</p>
-          <div id="chess-friends"><p class="muted small">Loading…</p></div>
+        <!-- ============ LOBBY ============ -->
+        <div id="chess-lobby" class="chess-lobby">
+
+          <div class="chess-card">
+            <h2>New game</h2>
+            <p class="muted small">Pick the rules first, then start. Everything below can be changed before the first move.</p>
+
+            <div class="chess-opt">
+              <label>Opponent</label>
+              <div class="chip-row" id="opt-mode">
+                <button class="chip on" data-mode="friend" type="button">Friend (room code)</button>
+                <button class="chip" data-mode="bot" type="button">Bot</button>
+                <button class="chip" data-mode="puzzle" type="button">Puzzle</button>
+              </div>
+            </div>
+
+            <div class="chess-opt hidden" id="opt-level-wrap">
+              <label>Bot strength</label>
+              <div class="chip-row" id="opt-level">
+                <button class="chip" data-level="1" type="button">Easy</button>
+                <button class="chip on" data-level="2" type="button">Medium</button>
+                <button class="chip" data-level="3" type="button">Hard</button>
+              </div>
+            </div>
+
+            <div class="chess-opt">
+              <label>Board theme</label>
+              <div class="theme-preview-row">
+                <div class="chess-board theme-preview board-classic" id="theme-preview" aria-hidden="true"></div>
+                <div class="chip-row" id="opt-theme">
+                <button class="chip on" data-theme="classic" type="button"><span class="swatch" style="--sw-l:#efe7d4;--sw-d:#b6a986"><i></i></span>Classic</button>
+                <button class="chip" data-theme="walnut" type="button"><span class="swatch" style="--sw-l:#e6d3b3;--sw-d:#8b5e3c"><i></i></span>Walnut</button>
+                <button class="chip" data-theme="midnight" type="button"><span class="swatch" style="--sw-l:#9fb0c4;--sw-d:#33415c"><i></i></span>Midnight</button>
+                <button class="chip" data-theme="ice" type="button"><span class="swatch" style="--sw-l:#eef4f8;--sw-d:#9fc4d8"><i></i></span>Ice</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="chess-opt" id="opt-time-wrap">
+              <label>Clock</label>
+              <div class="chip-row" id="opt-time">
+                <button class="chip on" data-time="0" type="button">No timer</button>
+                <button class="chip" data-time="180" type="button">3 min</button>
+                <button class="chip" data-time="300" type="button">5 min</button>
+                <button class="chip" data-time="600" type="button">10 min</button>
+              </div>
+            </div>
+
+            <div class="chess-opt hidden" id="opt-puzzle-wrap">
+              <label>Puzzle</label>
+              <div class="chip-row" id="opt-puzzle">
+                <button class="chip on" data-puzzle="0" type="button">Back-rank mate</button>
+                <button class="chip" data-puzzle="1" type="button">Scholar's mate</button>
+                <button class="chip" data-puzzle="2" type="button">Smothered mate</button>
+                <button class="chip" data-puzzle="3" type="button">Take the last rank</button>
+                <button class="chip" data-puzzle="4" type="button">Rook on the eighth</button>
+                <button class="chip" data-puzzle="5" type="button">Ladder mate in two</button>
+                <button class="chip" data-puzzle="6" type="button">Promote with check</button>
+              </div>
+              <p class="muted small" style="margin-top:8px">You play the side to move. Find the best move — a wrong move is taken back.</p>
+            </div>
+
+            <div class="chess-opt hidden" id="opt-side-wrap">
+              <label>You play</label>
+              <div class="chip-row" id="opt-side">
+                <button class="chip on" data-side="w" type="button">White</button>
+                <button class="chip" data-side="b" type="button">Black</button>
+                <button class="chip" data-side="r" type="button">Random</button>
+              </div>
+            </div>
+
+            <button class="btn btn-primary" id="start-game" type="button">Start game</button>
+          </div>
+
+          <div class="chess-card">
+            <h2>Join a game</h2>
+            <p class="muted small">Got a code from a friend? Type it here.</p>
+            <div class="chess-join">
+              <input type="text" id="join-code" maxlength="6" placeholder="ABC123" autocomplete="off" spellcheck="false" aria-label="Room code">
+              <button class="btn" id="join-btn" type="button">Join</button>
+            </div>
+          </div>
         </div>
 
+        <!-- ============ GAME ============ -->
         <div id="chess-game" class="hidden">
-          <div class="chess-players">
-            <div class="chess-player" id="cp-top">
-              <img class="avatar avatar-28" id="cp-top-avatar" src="../assets/avatars/avatar-1.svg" alt="">
-              <span id="cp-top-name">—</span>
-              <span class="cp-color" id="cp-top-color">black</span>
-            </div>
-            <div class="chess-player" id="cp-bottom">
-              <img class="avatar avatar-28" id="cp-bottom-avatar" src="../assets/avatars/avatar-1.svg" alt="">
-              <span id="cp-bottom-name">—</span>
-              <span class="cp-color" id="cp-bottom-color">white</span>
+          <div class="chess-room hidden" id="chess-room">
+            <div class="muted small">Share this code — your friend joins from <strong>Chess → Join a game</strong>.</div>
+            <div class="code" id="room-code">------</div>
+            <div class="room-actions">
+              <button class="btn btn-sm" id="copy-code" type="button">Copy code</button>
+              <button class="btn btn-sm" id="copy-link" type="button">Copy invite link</button>
             </div>
           </div>
 
-          <div class="chess-board-wrap">
-            <div class="chess-board" id="chess-board" aria-label="Chess board"></div>
+          <div class="chess-stage">
+            <div class="chess-board-col">
+              <div class="chess-player-row" id="row-top">
+                <img class="avatar avatar-32" id="cp-top-avatar" src="../assets/avatars/avatar-1.svg" alt="">
+                <div class="cpr-text">
+                  <span class="cpr-name" id="cp-top-name">—</span>
+                  <span class="cpr-captured" id="cp-top-captured"></span>
+                </div>
+                <span class="clock" id="clock-top">--:--</span>
+              </div>
+
+              <div class="chess-board-wrap">
+                <div class="chess-board board-classic" id="chess-board" aria-label="Chess board"></div>
+              </div>
+
+              <div class="chess-player-row" id="row-bottom">
+                <img class="avatar avatar-32" id="cp-bottom-avatar" src="../assets/avatars/avatar-1.svg" alt="">
+                <div class="cpr-text">
+                  <span class="cpr-name" id="cp-bottom-name">—</span>
+                  <span class="cpr-captured" id="cp-bottom-captured"></span>
+                </div>
+                <span class="clock" id="clock-bottom">--:--</span>
+              </div>
+            </div>
+
+            <aside class="chess-side">
+              <div class="chess-status" id="chess-status">Loading…</div>
+              <ol class="chess-moves" id="chess-moves" aria-label="Move list"></ol>
+              <div class="chess-actions">
+                <button class="btn btn-sm" id="resign-btn" type="button">Resign</button>
+                <button class="btn btn-sm" id="rematch-btn" type="button" hidden>Rematch</button>
+                <button class="btn btn-sm" id="new-game" type="button">New game</button>
+              </div>
+              <p class="muted small chess-hint">Tap a piece, then tap a highlighted square. Promotion asks which piece.</p>
+            </aside>
           </div>
+        </div>
 
-          <div class="chess-status" id="chess-status">Loading…</div>
+      </div>
+    </div>
 
-          <div class="chess-actions">
-            <button class="btn btn-sm" id="chess-new" type="button">New game</button>
-            <button class="btn btn-sm" id="chess-copy" type="button">Copy invite link</button>
-            <a class="btn btn-sm" id="chess-chat" href="../chat/">Open chat</a>
-          </div>
-
-          <p class="muted small chess-hint">Click a piece, then click the square you want it to go to. Moves are saved to your game, so it updates for both players.</p>
+    <!-- promotion picker -->
+    <div class="promo" id="promo" hidden role="dialog" aria-modal="true" aria-label="Choose promotion piece">
+      <div class="promo-card">
+        <div class="promo-title">Promote to</div>
+        <div class="promo-row">
+          <button class="promo-btn" data-promo="q" type="button">♕</button>
+          <button class="promo-btn" data-promo="r" type="button">♖</button>
+          <button class="promo-btn" data-promo="b" type="button">♗</button>
+          <button class="promo-btn" data-promo="n" type="button">♘</button>
         </div>
       </div>
     </div>
@@ -79,18 +191,7 @@
   </main>
 </div>
 <footer id="site-footer" class="site-footer"></footer>
-<script>
-  // Shown only when the file is opened straight from disk (file://), where ES modules cannot load.
-  if (location.protocol === "file:") {
-    document.addEventListener("DOMContentLoaded", function () {
-      var n = document.createElement("div");
-      n.className = "notice danger file-notice";
-      n.innerHTML = "<strong>Opened as a file.</strong> This app needs http(s) — browsers block JavaScript modules on <code>file://</code>, so sign-in and the header cannot run. Deploy the folder to GitHub Pages, or serve it locally.";
-      document.body.insertBefore(n, document.body.firstChild);
-    });
-  }
-</script>
-<script type="module" src="../assets/js/shell.js?v=2026.12.30.13"></script>
-<script type="module" src="../assets/js/page-chess.js?v=2026.12.30.13"></script>
+<script type="module" src="../assets/js/shell.js?v=2026.12.30.23"></script>
+<script type="module" src="../assets/js/page-chess.js?v=2026.12.30.23"></script>
 </body>
 </html>

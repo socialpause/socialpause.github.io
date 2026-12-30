@@ -75,14 +75,19 @@ service cloud.firestore {
       }
     }
 
-    // --- chess games ---------------------------------------------------------
-    // One game per pair of friends: id is "uidA_uidB" with the two uids sorted.
-    match /games/{gameId} {
-      function isPlayer() {
-        return signedIn() && request.auth.uid in gameId.split('_');
-      }
-      allow read, create, update: if isPlayer();
-      allow delete: if isPlayer();
+    // --- chess rooms ---------------------------------------------------------
+    // A game document is a room: the id is a 6-character code the host shares.
+    // Anyone signed in can read a room (needed to join by code); only the host
+    // creates it; the guest may claim the empty seat; both players can move.
+    match /games/{code} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.host == request.auth.uid;
+      allow update: if signedIn() && (
+        resource.data.host == request.auth.uid
+        || resource.data.guest == request.auth.uid
+        || (resource.data.guest == null && request.resource.data.guest == request.auth.uid)
+      );
+      allow delete: if signedIn() && resource.data.host == request.auth.uid;
     }
 
     // --- chats -------------------------------------------------------------
@@ -120,7 +125,15 @@ service cloud.firestore {
         allow delete: if isParticipant()
           && (resource.data.senderId == request.auth.uid
               || resource.data.expiresAt < request.time);
-        allow update: if false;
+        // The sender can edit the text: only the ciphertext payload and editedAt may change,
+        // and the new payload is capped like a new message.
+        allow update: if isParticipant()
+          && resource.data.senderId == request.auth.uid
+          && request.resource.data.senderId == resource.data.senderId
+          && request.resource.data.createdAt == resource.data.createdAt
+          && request.resource.data.expiresAt == resource.data.expiresAt
+          && request.resource.data.payload is string
+          && request.resource.data.payload.size() <= 2000;
       }
 
       // Typing indicator — each participant writes only their own doc.

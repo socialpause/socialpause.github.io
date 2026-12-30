@@ -3,7 +3,6 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="google-site-verification" content="xrZFu5cpuycZgitIQWcRT0DmD7er9zSVNmzWktTYs10" />
   <title>Home · socialpause</title>
   <meta name="description" content="socialpause — ephemeral, end-to-end encrypted messaging. Messages self-destruct after 24 hours.">
   <link rel="canonical" href="https://socialpause.github.io/">
@@ -23,18 +22,13 @@
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.0.0/firebase-app.js">
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.0.0/firebase-auth.js">
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js">
-  <link rel="stylesheet" href="assets/css/styles.css?v=2026.12.30.13">
+  <link rel="stylesheet" href="assets/css/styles.css?v=2026.12.30.23">
 </head>
 <body data-page="home">
 <header id="site-header" class="site-header"></header>
 <div class="layout">
   <aside id="site-sidebar" class="sidebar"></aside>
   <main class="main">
-
-    <div id="config-notice" class="notice warn hidden" style="max-width:720px;margin:0 auto 20px">
-      <strong>Setup needed.</strong> Add your Firebase project keys to <code>assets/js/config.js</code>
-      and deploy the Firestore rules from <code>firestore.rules</code>. See <code>README.md</code>.
-    </div>
 
     <!-- ================= LOGGED OUT ================= -->
     <section id="view-logged-out">
@@ -44,14 +38,14 @@
           <div class="hero-copy">
             <span class="hero-badge">End-to-end encrypted · 24-hour messages</span>
             <h1>Private chats that vanish in a day.</h1>
-            <p>Messages are encrypted on your device before they reach the server, and every message deletes itself 24 hours after it was sent.</p>
+            <p>Messages are encrypted on your device and deleted 24 hours after you send them. No last seen, no read receipts.</p>
 
             <div class="hero-cta">
               <button class="btn btn-primary btn-lg" id="signin-btn" type="button">Continue with Google</button>
               <a class="btn btn-lg" href="faq.html">How it works</a>
             </div>
 
-            <p class="small muted">We only use your Google account to sign you in. No email list, no tracking.</p>
+            <p class="small muted">Google sign-in only — we ask for nothing else.</p>
 
             <div id="signin-error" class="notice danger hidden" role="alert"></div>
           </div>
@@ -90,15 +84,15 @@
         <div class="stats-strip reveal">
           <div class="stat">
             <div class="stat-num">24 hours</div>
-            <div class="stat-label">Then the message deletes itself, automatically</div>
+            <div class="stat-label">Then the message deletes itself</div>
           </div>
           <div class="stat">
             <div class="stat-num">Nobody else</div>
-            <div class="stat-label">Messages are scrambled in your browser — the server only stores gibberish</div>
+            <div class="stat-label">Messages are scrambled on your device; the server stores gibberish</div>
           </div>
           <div class="stat">
             <div class="stat-num">No status</div>
-            <div class="stat-label">No last seen, no read receipts, no online dot</div>
+            <div class="stat-label">No last seen, no read receipts</div>
           </div>
         </div>
 
@@ -106,41 +100,41 @@
           <div class="section-head">
             <div>
               <div class="eyebrow">Features</div>
-              <h2>Small app, strict rules</h2>
+              <h2>What it does</h2>
             </div>
-            <p>Everything here is enforced in the browser and in Firestore's security rules.</p>
+            <p>No groups, no media uploads, no follower counts.</p>
           </div>
 
           <div class="feature-grid reveal">
             <div class="feature">
               <div class="fi"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg></div>
-              <h3>End-to-end encrypted</h3>
-              <p>ECDH key exchange and AES-GCM encryption run in your browser. The server only ever sees ciphertext.</p>
+              <h3>Encrypted on your device</h3>
+              <p>Each message is locked in your browser before it is sent. The server only stores ciphertext.</p>
             </div>
             <div class="feature">
               <div class="fi"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
               <h3>24-hour lifetime</h3>
-              <p>Every message carries an expiry timestamp. Firestore's TTL policy deletes it automatically after a day.</p>
+              <p>Every message carries an expiry time and is deleted a day after it was sent.</p>
             </div>
             <div class="feature">
               <div class="fi"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.5"/><path d="M4 4l16 16"/></svg></div>
               <h3>No online status</h3>
-              <p>No "last seen" bar, no read receipts. Just a live typing indicator while someone is writing.</p>
+              <p>No "last seen" bar and no read receipts — only a typing indicator while someone is writing.</p>
             </div>
             <div class="feature">
               <div class="fi"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18"/></svg></div>
-              <h3>Local history only</h3>
-              <p>Decrypted messages are cached in your browser's IndexedDB. Clear the cache any time from Settings.</p>
+              <h3>History stays on your device</h3>
+              <p>Decrypted messages are cached in this browser only. Clear them any time from Settings.</p>
             </div>
             <div class="feature">
               <div class="fi"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 21s7-5.6 7-11a7 7 0 10-14 0c0 5.4 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></div>
-              <h3>Nearby suggestions</h3>
-              <p>Coarse city/region from your IP suggests people around you. Your raw IP is never stored.</p>
+              <h3>Friend requests</h3>
+              <p>You only get messages from people you accepted. Adding someone sends a request, not a follow.</p>
             </div>
             <div class="feature">
               <div class="fi"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 18a8 8 0 1116 0"/><path d="M12 14l4-4"/></svg></div>
               <h3>Built-in limits</h3>
-              <p>200 words per message, 10 messages a minute, and a profanity filter — all enforced before encryption.</p>
+              <p>200 words per message, 10 messages a minute, and a profanity filter — before encryption.</p>
             </div>
           </div>
         </section>
@@ -149,32 +143,32 @@
           <div class="section-head">
             <div>
               <div class="eyebrow">Getting started</div>
-              <h2>Three steps, no forms to fill</h2>
+              <h2>Three steps</h2>
             </div>
           </div>
           <div class="steps-row reveal">
             <div class="step">
               <div class="step-n">1</div>
               <h3>Sign in with Google</h3>
-              <p class="muted small">One tap. We keep your user id and email — nothing else.</p>
+              <p class="muted small">One tap. We keep your Google user id and email — nothing else.</p>
             </div>
             <div class="step">
               <div class="step-n">2</div>
               <h3>Pick a @username</h3>
-              <p class="muted small">Display name, a short bio, and one of twelve preset avatars. Your key pair is generated here.</p>
+              <p class="muted small">Display name, a short bio and one of twelve preset avatars. Your encryption key is made here.</p>
             </div>
             <div class="step">
               <div class="step-n">3</div>
               <h3>Start a chat</h3>
-              <p class="muted small">Find someone by name, add them as a friend, and message. It expires in 24 hours.</p>
+              <p class="muted small">Find someone by name, send a friend request, then message. It expires in 24 hours.</p>
             </div>
           </div>
         </section>
 
         <div class="cta-band reveal">
           <div>
-            <h2>Say something you would not want saved.</h2>
-            <p>Then watch it disappear tomorrow.</p>
+            <h2>Try it</h2>
+            <p>Sign in with Google and send your first message.</p>
           </div>
           <button class="btn btn-lg" id="signin-btn-2" type="button">Continue with Google</button>
         </div>
@@ -185,18 +179,7 @@
   </main>
 </div>
 <footer id="site-footer" class="site-footer"></footer>
-<script>
-  // Shown only when the file is opened straight from disk (file://), where ES modules cannot load.
-  if (location.protocol === "file:") {
-    document.addEventListener("DOMContentLoaded", function () {
-      var n = document.createElement("div");
-      n.className = "notice danger file-notice";
-      n.innerHTML = "<strong>Opened as a file.</strong> This app needs http(s) — browsers block JavaScript modules on <code>file://</code>, so sign-in and the header cannot run. Deploy the folder to GitHub Pages, or serve it locally.";
-      document.body.insertBefore(n, document.body.firstChild);
-    });
-  }
-</script>
-<script type="module" src="assets/js/shell.js?v=2026.12.30.13"></script>
-<script type="module" src="assets/js/page-home.js?v=2026.12.30.13"></script>
+<script type="module" src="assets/js/shell.js?v=2026.12.30.23"></script>
+<script type="module" src="assets/js/page-home.js?v=2026.12.30.23"></script>
 </body>
 </html>

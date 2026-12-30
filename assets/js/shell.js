@@ -69,6 +69,82 @@ export function joinedLabel(createdAt) {
   return "Joined " + d.toLocaleString("en-US", { month: "long", year: "numeric" });
 }
 
+// --- winter theme (snow + cooler palette) ----------------------------------
+const WINTER_KEY = "sp-winter";
+let snowRaf = 0;
+let snowFlakes = [];
+
+export function winterOn() {
+  try { return localStorage.getItem(WINTER_KEY) !== "off"; } catch (e) { return true; }
+}
+
+export function setWinter(on) {
+  try { localStorage.setItem(WINTER_KEY, on ? "on" : "off"); } catch (e) { /* ignore */ }
+  applyWinter();
+}
+
+function applyWinter() {
+  const on = winterOn();
+  if (on) document.documentElement.setAttribute("data-season", "winter");
+  else document.documentElement.removeAttribute("data-season");
+  if (on) startSnow(); else stopSnow();
+}
+
+function stopSnow() {
+  cancelAnimationFrame(snowRaf);
+  snowRaf = 0;
+  const c = document.getElementById("snow");
+  if (c) c.remove();
+  snowFlakes = [];
+}
+
+function startSnow() {
+  if (snowRaf) return;
+  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+  const canvas = document.createElement("canvas");
+  canvas.id = "snow";
+  canvas.setAttribute("aria-hidden", "true");
+  document.body.appendChild(canvas);
+  const ctx = canvas.getContext("2d");
+
+  const resize = () => {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  };
+  resize();
+  window.addEventListener("resize", resize);
+
+  const count = Math.min(90, Math.round(window.innerWidth / 16));
+  snowFlakes = Array.from({ length: count }, () => ({
+    x: Math.random() * canvas.width,
+    y: Math.random() * canvas.height,
+    r: 1 + Math.random() * 2.6,
+    vy: 0.4 + Math.random() * 1.1,
+    vx: -0.4 + Math.random() * 0.8,
+    sway: Math.random() * Math.PI * 2
+  }));
+
+  const tick = () => {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const dark = document.documentElement.getAttribute("data-theme") === "dark";
+    ctx.fillStyle = dark ? "rgba(226,236,247,0.75)" : "rgba(255,255,255,0.95)";
+    for (const f of snowFlakes) {
+      f.sway += 0.01;
+      f.x += f.vx + Math.sin(f.sway) * 0.5;
+      f.y += f.vy;
+      if (f.y > canvas.height + 5) { f.y = -5; f.x = Math.random() * canvas.width; }
+      if (f.x > canvas.width + 5) f.x = -5;
+      if (f.x < -5) f.x = canvas.width + 5;
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    snowRaf = requestAnimationFrame(tick);
+  };
+  tick();
+}
+
 // --- theme -----------------------------------------------------------------
 function applyTheme(theme) {
   document.documentElement.setAttribute("data-theme", theme);
@@ -91,6 +167,8 @@ const ICON = {
   moon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>',
   search: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',
   menu: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>',
+  snow: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v20M4.2 6.5l15.6 11M19.8 6.5L4.2 17.5"/><path d="M12 6l2-2M12 6l-2-2M12 18l2 2M12 18l-2 2"/></svg>',
+  back: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M11 6l-6 6 6 6"/></svg>',
   logo: `<img class="brand-logo" src="${ROOT}assets/img/logo-mark.png" alt="">`,
   home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>',
   chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 01-8 8H7l-4 3V12a8 8 0 018-8h2a8 8 0 018 8z"/></svg>',
@@ -102,9 +180,11 @@ const ICON = {
 function headerHtml() {
   const p = state.profile;
   return `
+    <button class="btn btn-icon back-btn" id="back-btn" type="button" aria-label="Go back" hidden>${ICON.back}</button>
     <button class="btn btn-icon sidebar-toggle" id="sidebar-toggle" aria-label="Toggle menu">${ICON.menu}</button>
-    <a class="brand" href="${ROOT}index.html">${ICON.logo}<span>${esc(APP_CONFIG.appName)}</span></a>
+    <a class="brand" href="${ROOT}index.html?stay=1">${ICON.logo}<span>${esc(APP_CONFIG.appName)}</span></a>
     <div class="header-actions">
+      <button class="btn btn-icon winter-btn" id="winter-toggle" type="button" aria-label="Toggle winter theme" title="Winter theme">${ICON.snow}</button>
       <button class="btn btn-icon" id="theme-toggle" aria-label="Toggle theme">${document.documentElement.getAttribute("data-theme") === "dark" ? ICON.sun : ICON.moon}</button>
       ${p ? `
       <div class="profile-menu">
@@ -118,20 +198,20 @@ function headerHtml() {
           <a href="${ROOT}contact.html">Contact &amp; support</a>
         </div>
       </div>` : `
-      <a class="btn btn-sm btn-primary" href="${ROOT}index.html#signin">Sign in</a>`}
+      <button class="btn btn-sm btn-primary" id="header-signin" type="button">Sign in</button>`}
     </div>`;
 }
 
 function sidebarHtml() {
   const links = [
-    { page: "home", href: `${ROOT}index.html`, label: "Home", icon: ICON.home },
+    { page: "home", href: `${ROOT}index.html?stay=1`, label: "Home", icon: ICON.home },
     { page: "chat", href: `${ROOT}chat/`, label: "Chat", icon: ICON.chat },
     { page: "search", href: `${ROOT}search.html`, label: "Search people", icon: ICON.search },
     { page: "chess", href: `${ROOT}chess/`, label: "Chess", icon: ICON.chess },
     { page: "profile", href: `${ROOT}profile.html`, label: "Profile", icon: ICON.user },
     { page: "settings", href: `${ROOT}settings.html`, label: "Settings", icon: ICON.gear }
   ];
-  const nav = links.map((l) => `<a class="side-link${l.page === PAGE ? " active" : ""}" href="${l.href}">${l.icon}${l.label}</a>`).join("");
+  const nav = links.map((l) => `<a class="side-link${l.page === PAGE ? " active" : ""}" href="${l.href}"${l.page === PAGE ? ' aria-current="page"' : ""}>${l.icon}${l.label}</a>`).join("");
 
   const pinned = (APP_CONFIG.authorUid || APP_CONFIG.authorUsername)
     ? `<div class="side-title">Pinned</div>
@@ -142,7 +222,12 @@ function sidebarHtml() {
     : "";
 
   return `
-    <div class="side-title">Navigate</div>
+    <div class="sidebar-top">
+      <span class="side-title" style="margin:0">Navigate</span>
+      <button class="sidebar-close" id="sidebar-close" type="button" aria-label="Close sidebar" title="Close sidebar">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
     ${nav}
     ${pinned}
     <div class="side-title">Requests</div>
@@ -166,9 +251,43 @@ function footerHtml() {
       <div class="footer-meta">
         <span>&copy; ${new Date().getFullYear()} ${esc(APP_CONFIG.appName)}</span>
         <a class="btn btn-sm" href="${esc(APP_CONFIG.repoUrl)}" target="_blank" rel="noopener">&lt;/&gt; View Source Code</a>
-        <span class="build-stamp">build ${esc(APP_CONFIG.build)}</span>
+        <span class="build-stamp">v${esc(APP_CONFIG.version || "1.10")}</span>
       </div>
     </div>`;
+}
+
+// --- mobile bottom nav (Instagram-style) ------------------------------------
+function buildBottomNav() {
+  if (document.querySelector(".bottom-nav")) return;
+  const items = [
+    { page: "home", href: `${ROOT}index.html?stay=1`, label: "Home", icon: ICON.home },
+    { page: "search", href: `${ROOT}search.html`, label: "Search", icon: ICON.search },
+    { page: "chat", href: `${ROOT}chat/`, label: "Chat", icon: ICON.chat },
+    { page: "chess", href: `${ROOT}chess/`, label: "Chess", icon: ICON.chess },
+    { page: "profile", href: `${ROOT}profile.html`, label: "Profile", icon: ICON.user }
+  ];
+  const nav = document.createElement("nav");
+  nav.className = "bottom-nav";
+  nav.setAttribute("aria-label", "Main navigation");
+  nav.innerHTML = items.map((i) =>
+    `<a class="bn-item${i.page === PAGE ? " active" : ""}" href="${i.href}">${i.icon}<span>${i.label}</span></a>`).join("");
+  document.body.appendChild(nav);
+}
+
+// --- back button -----------------------------------------------------------
+const LAST_KEY = "sp-last-page";
+
+function canGoBack() {
+  const here = location.pathname + location.search;
+  const prev = sessionStorage.getItem(LAST_KEY);
+  if (prev && prev !== here) return true;
+  try {
+    if (document.referrer) {
+      const u = new URL(document.referrer);
+      if (u.origin === location.origin && u.pathname + u.search !== here) return true;
+    }
+  } catch (e) { /* ignore */ }
+  return false;
 }
 
 // --- motion ----------------------------------------------------------------
@@ -218,8 +337,60 @@ function wireHeader() {
     onScroll();
   }
 
+  // header "Sign in" — on the landing page it starts the same Google flow as the hero button,
+  // everywhere else it takes you to the landing page.
+  const headerSignin = document.getElementById("header-signin");
+  if (headerSignin) headerSignin.addEventListener("click", () => {
+    if (PAGE === "home" && document.getElementById("signin-btn")) {
+      document.getElementById("signin-btn").click();
+    } else {
+      location.href = ROOT + "index.html";
+    }
+  });
+
+  const backBtn = document.getElementById("back-btn");
+  if (backBtn) {
+    if (canGoBack()) backBtn.hidden = false;
+    backBtn.addEventListener("click", () => history.back());
+  }
+
+  const winterBtn = document.getElementById("winter-toggle");
+  if (winterBtn) {
+    winterBtn.classList.toggle("on", winterOn());
+    winterBtn.setAttribute("aria-pressed", String(winterOn()));
+    winterBtn.addEventListener("click", () => {
+      const next = !winterOn();
+      setWinter(next);
+      winterBtn.classList.toggle("on", next);
+      winterBtn.setAttribute("aria-pressed", String(next));
+      toast(next ? "Winter theme on" : "Winter theme off");
+    });
+  }
+
   const toggle = document.getElementById("sidebar-toggle");
   if (toggle) toggle.addEventListener("click", () => document.body.classList.toggle("sidebar-open"));
+
+  const closeSidebar = document.getElementById("sidebar-close");
+  if (closeSidebar) closeSidebar.addEventListener("click", () => {
+    document.body.classList.remove("sidebar-open");
+    document.body.classList.add("sidebar-collapsed");
+    try { localStorage.setItem("sp-sidebar", "closed"); } catch (e) { /* ignore */ }
+  });
+
+  const openSidebar = document.getElementById("sidebar-open");
+  if (openSidebar) openSidebar.addEventListener("click", () => {
+    document.body.classList.remove("sidebar-collapsed");
+    try { localStorage.setItem("sp-sidebar", "open"); } catch (e) { /* ignore */ }
+  });
+
+  // close the sidebar the moment any link is used (including bottom-nav → chat/),
+  // and on Escape
+  document.addEventListener("click", (e) => {
+    if (e.target.closest("a")) document.body.classList.remove("sidebar-open");
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") document.body.classList.remove("sidebar-open");
+  });
 
   if (!document.querySelector(".sidebar-backdrop")) {
     const backdrop = document.createElement("div");
@@ -313,8 +484,21 @@ async function resolveAdmin() {
 }
 export function authReady() { return readyPromise; }
 
+function addSkipLink() {
+  if (document.querySelector(".skip-link")) return;
+  const main = document.querySelector("main");
+  if (main && !main.id) main.id = "main";
+  const a = document.createElement("a");
+  a.className = "skip-link";
+  a.href = "#main";
+  a.textContent = "Skip to content";
+  document.body.insertBefore(a, document.body.firstChild);
+}
+
 async function boot() {
   applyTheme(currentTheme());
+  applyWinter();
+  addSkipLink();
 
   const header = document.getElementById("site-header");
   const sidebar = document.getElementById("site-sidebar");
@@ -326,7 +510,7 @@ async function boot() {
   if (!isConfigured()) {
     if (header) header.innerHTML = `
       <button class="btn btn-icon sidebar-toggle" id="sidebar-toggle" aria-label="Toggle menu">${ICON.menu}</button>
-      <a class="brand" href="${ROOT}index.html">${ICON.logo}<span>${esc(APP_CONFIG.appName)}</span></a>
+      <a class="brand" href="${ROOT}index.html?stay=1">${ICON.logo}<span>${esc(APP_CONFIG.appName)}</span></a>
       <div class="header-actions">
         <button class="btn btn-icon" id="theme-toggle" aria-label="Toggle theme">${document.documentElement.getAttribute("data-theme") === "dark" ? ICON.sun : ICON.moon}</button>
       </div>`;
@@ -360,6 +544,19 @@ async function boot() {
   if (header) header.innerHTML = headerHtml();
   wireHeader();
   initMotion();
+  buildBottomNav();
+
+  try { if (localStorage.getItem("sp-sidebar") === "closed") document.body.classList.add("sidebar-collapsed"); } catch (e) { /* ignore */ }
+  if (!document.getElementById("sidebar-open")) {
+    const reopen = document.createElement("button");
+    reopen.id = "sidebar-open";
+    reopen.className = "sidebar-open-btn";
+    reopen.type = "button";
+    reopen.setAttribute("aria-label", "Open sidebar");
+    reopen.innerHTML = ICON.menu;
+    document.body.appendChild(reopen);
+  }
+  try { sessionStorage.setItem(LAST_KEY, location.pathname + location.search); } catch (e) { /* ignore */ }
   state.ready = true;
   resolveReady(state);
   resolveAdmin();

@@ -420,3 +420,117 @@ match /users/{uid}/requests/{fromUid}   — sender creates, owner reads/accepts/
 match /users/{uid}/friends/{friendUid}  — created on accept by either side
 match /games/{gameId}                   — read/write for the two players in the id
 ```
+
+## Navigation and mobile
+
+- On phones (≤ 700px) a **bottom tab bar** appears (Home, Search, Chat, Chess, Profile) — the sidebar
+  still opens from the ☰ button for the full list, friends and requests.
+- The sidebar closes as soon as you tap a link in it, on the backdrop, or on Escape.
+- A **back arrow** appears in the header whenever you arrived from another page of this site
+  (tracked with `sessionStorage` + `document.referrer`); it calls `history.back()`.
+- The header **Sign in** button runs the Google flow directly on the landing page, and takes you to
+  the landing page from anywhere else.
+
+## Chess (`/chess/`)
+
+- **Friend game** — pick a board theme and a clock, press *Start game*: you get a 6-character room
+  code and an invite link (`/chess/?room=CODE`). The friend joins from *Join a game* or the link.
+  One Firestore document per room (`games/{CODE}`) holds the FEN, moves, clocks and status, so both
+  boards update live.
+- **Bot** — plays in the browser: a depth-2 minimax with alpha-beta and material scoring. No server,
+  no network.
+- **Themes** — Classic, Walnut, Midnight, Ice (chosen before the game).
+- **Clocks** — none, 3, 5 or 10 minutes per side; a flag falls when a clock runs out.
+- **Sounds** — move, capture, check, low-time. The four MP3s in `assets/sounds/` come from the
+  [lichess-org/lila](https://github.com/lichess-org/lila) repository (AGPL-3.0) — credit them if you
+  publish the repo.
+- **Leave game** deletes the room.
+
+### Firestore rules
+
+`games/{code}` is now a room, not a uid pair — re-publish `firestore.rules`:
+
+```
+match /games/{code} {
+  allow read: if signedIn();
+  allow create: if signedIn() && request.resource.data.host == request.auth.uid;
+  allow update: if signedIn() && (host || guest || claiming the empty guest seat);
+  allow delete: if signedIn() && resource.data.host == request.auth.uid;
+}
+```
+
+## Version 1.10
+
+- **Search / explore page** (`search.html`) — a large search bar on top; focusing it blurs and dims
+  the rest of the page. Below: an explore grid of people (tap → profile) and "From the blog" tiles.
+  Typing swaps the grid for results, with a count and an empty state.
+- **Copy pass** — removed developer-facing text from the public pages (the "Setup needed" notice,
+  the file:// banner, the build stamp) and rewrote the marketing lines on the landing page in plain
+  language.
+- **Footer version** — `v1.10`, from `APP_CONFIG.version` in `config.js`.
+- **Accessibility** — skip-to-content link, `aria-current` on the active nav item, labelled icon
+  buttons, 44px touch targets in the bottom bar, focus rings that never disappear behind the sticky
+  header, reduced-motion respected, live regions for toasts.
+
+## Version 1.11
+
+- **Chat bubbles** are grouped like a DM thread: consecutive messages from one person sit together,
+  the last bubble in a group gets the pointed corner and the timestamp, and an avatar appears next
+  to the other person's group.
+- **Chess**: the board now fills its column (max 560px, full width on phones); selecting a piece
+  shows a dot on every legal square and a ring on every capture, and the last move stays tinted.
+- **Puzzles**: a new "Puzzle" mode in the lobby with six built-in positions (five mate-in-one and
+  one mate-in-two). A wrong move is taken back; a correct line is played out with the forced reply.
+  Every line was verified with chess.js.
+- **Winter theme**: falling snow (canvas, `#snow`) and a cooler palette, on by default. Turn it off
+  in Settings → Winter theme (stored as `sp-winter` in localStorage).
+
+## Version 1.12
+
+- **Full-screen chat view** (`chat/`): the site header, sidebar and footer are hidden; a compact
+  top bar inside the people column carries the logo link, "Messages" and your avatar.
+- **People list**: unread count badges (1, 2, 3…), "typing…" in place of the @handle while someone
+  is typing, mute state dims the badge.
+- **Message actions** — hover a sent message for `⋯`: **Edit** (re-encrypts the same document, shows
+  "edited") and **Unsend** (deletes the document). Rules updated: the sender may update the payload
+  and `editedAt` only.
+- **Mute** — bell button in the chat header; stored per chat in `sp-mute`. **Notifications** —
+  switch in Settings (asks the browser for permission); a desktop notification fires for a new
+  message while the tab is hidden, unless the chat is muted.
+- **Sidebar close** — an × in the sidebar (and a floating reopen button), remembered in `sp-sidebar`.
+- **Winter toggle in the header** — a snowflake button next to the theme toggle; still also in Settings.
+- **Chess button** — icon + label pill in the chat header.
+
+## Version 1.13 — speed, chat switching, home
+
+- **Chat switching without a reload**: clicking a person in the list calls `history.pushState` and
+  swaps the conversation in place (back/forward still works through `popstate`). Ctrl/Cmd-click
+  still opens a new tab.
+- **Lighter people list**: one small `chats/{id}` document listener per friend instead of a
+  30-message query; the unread count query only runs when `lastMessageAt` is newer than your last
+  read. Friend profiles are cached in `sp-people` and painted instantly on the next visit.
+- **Icon rail in chat**: the chat view now shows a 64px icon-only sidebar (Home, Chat, Search,
+  Chess, Profile, Settings) instead of hiding it; on phones the bottom bar covers this.
+- **Home link works when signed in**: `index.html?stay=1` shows the landing page (CTA becomes
+  "Open chat"); the plain `index.html` still redirects to `/chat/`.
+
+## Version 1.14 — chess rebuilt
+
+**Layout**
+
+- Two-column desktop stage: board (max 560px, capped by viewport height) on the left, a sticky side
+  panel on the right with the status line, move list, Resign / Rematch / New game.
+- Player rows above and below the board with avatar, name, captured pieces and the clock.
+- Board coordinates (a–h, 1–8) in the corners, check highlight, last-move tint, legal-move dots.
+- Below 820px the panel drops under the board; the board is full width on phones.
+
+**Logic**
+
+- Promotion picker (queen / rook / bishop / knight) instead of always-queen.
+- Bot: negamax with alpha-beta, piece-square tables and move ordering; three strengths
+  (Easy = depth 1 with a random pick among the top 4, Medium = 2, Hard = 3).
+- Game-over reasons: checkmate, stalemate, threefold, insufficient material, 50-move rule, flag,
+  resignation, opponent left.
+- Resign button, Rematch (restarts the room or the bot game), captured-piece display, move list.
+- Puzzle 7 "Promote with check" exercises the promotion picker; every puzzle line is re-checked
+  against chess.js (`Ra8#`, `Qxf7#`, `Nf7#`, `Rxc8#`, `Rh8#`, `Ra7 Kg8 Rb8#`, `a8=Q+ Kf7`).
