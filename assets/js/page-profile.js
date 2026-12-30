@@ -1,6 +1,6 @@
 // Profile page — view any user, edit your own, add/remove friend, message.
 
-import { state, authReady, esc, avatarUrl, joinedLabel, toast } from "./shell.js";
+import { state, authReady, esc, avatarUrl, joinedLabel, toast, ROOT } from "./shell.js";
 import { fs, getMyProfile, isFriend, removeFriend, sendFriendRequest, hasSentRequest, cancelFriendRequest, acceptFriendRequest, declineFriendRequest, getIncomingRequests } from "./firebase.js";
 
 const $ = (id) => document.getElementById(id);
@@ -33,7 +33,7 @@ function renderView(p, isOwner, friend, incomingRequest = false, sentRequest = f
 
     const settings = document.createElement("a");
     settings.className = "btn";
-    settings.href = "settings.html";
+    settings.href = ROOT + "settings/";
     settings.textContent = "Settings";
     actions.appendChild(settings);
   } else if (incomingRequest) {
@@ -58,7 +58,7 @@ function renderView(p, isOwner, friend, incomingRequest = false, sentRequest = f
   } else if (friend) {
     const msg = document.createElement("a");
     msg.className = "btn btn-primary";
-    msg.href = "chat/?u=" + encodeURIComponent(p.uid);
+    msg.href = ROOT + "chat/?u=" + encodeURIComponent(p.uid);
     msg.textContent = "Message";
     actions.appendChild(msg);
 
@@ -141,7 +141,7 @@ async function boot() {
     show($("profile-missing"));
     return;
   }
-  if (!st.profile) { location.href = "setup.html"; return; }
+  if (!st.profile) { location.href = ROOT + "setup/"; return; }
 
   viewingUid = params.get("u") || st.user.uid;
   const isOwner = viewingUid === st.user.uid;

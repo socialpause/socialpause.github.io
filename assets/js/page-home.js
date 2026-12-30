@@ -41,7 +41,7 @@ async function boot() {
   const st = await authReady();
   if (!st.ready) return;
 
-  if (st.user && !st.profile) { location.replace("setup.html"); return; }
+  if (st.user && !st.profile) { location.replace("setup/"); return; }
 
   // signed in: normally straight to the chat, but the sidebar "Home" link can ask to stay
   if (st.user && st.profile) {
@@ -66,7 +66,7 @@ async function boot() {
     const { user, profile } = e.detail;
     if (!user) return;
     if (profile) location.replace("chat/");
-    else location.replace("setup.html");
+    else location.replace("setup/");
   });
 }
 

@@ -1,118 +1,12 @@
 <!doctype html>
-<html lang="en" data-theme="light">
+<html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="socialpause privacy policy — what is stored, what is never stored, and how 24-hour auto-deletion works.">
-  <title>Privacy Policy · socialpause</title>
-  <link rel="canonical" href="https://socialpause.github.io/privacy.html">
-  <meta property="og:type" content="website">
-  <meta property="og:site_name" content="socialpause">
-  <meta property="og:title" content="Privacy Policy · socialpause">
-  <meta property="og:description" content="socialpause privacy policy — what is stored, what is never stored, and how 24-hour auto-deletion works.">
-  <meta property="og:url" content="https://socialpause.github.io/privacy.html">
-  <meta property="og:image" content="https://socialpause.github.io/assets/img/logo-lockup.png">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Privacy Policy · socialpause">
-  <meta name="twitter:description" content="socialpause privacy policy — what is stored, what is never stored, and how 24-hour auto-deletion works.">
-  <meta name="theme-color" content="#17150f">
-  <link rel="icon" type="image/png" href="assets/img/logo-mark.png">
-  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
-  <link rel="dns-prefetch" href="https://www.gstatic.com">
-  <link rel="stylesheet" href="assets/css/styles.css?v=2026.12.30.23">
+  <title>Redirecting…</title>
+  <link rel="canonical" href="https://socialpause.github.io/privacy/">
+  <meta name="robots" content="noindex">
+  <meta http-equiv="refresh" content="0; url=privacy/">
+  <script>location.replace("privacy/" + location.search + location.hash);</script>
 </head>
-<body data-page="privacy">
-<header id="site-header" class="site-header"></header>
-<div class="layout">
-  <aside id="site-sidebar" class="sidebar"></aside>
-  <main class="main">
-    <div class="page-narrow legal">
-      <div class="page-head">
-        <h1>Privacy Policy</h1>
-        <p>Last updated: 30 December 2026</p>
-      </div>
-
-      <div class="card">
-        <h2>1. What we collect</h2>
-        <ul>
-          <li><strong>Google account data:</strong> your Google user id and email address, received when you sign in. The email is used to identify your account only.</li>
-          <li><strong>Profile data:</strong> username, display name, bio, preset avatar id, and the date you joined.</li>
-          <li><strong>Public encryption key:</strong> the public half of the key pair generated in your browser.</li>
-          <li><strong>Messages:</strong> encrypted ciphertext with an expiry timestamp. We cannot read them.</li>
-          <li><strong>Friend list:</strong> the accounts you add as friends.</li>
-        </ul>
-
-        <h2>2. What we never store</h2>
-        <ul>
-          <li>Your raw IP address.</li>
-          <li>Your private encryption key — it stays in your browser.</li>
-          <li>Plaintext message content.</li>
-          <li>An online or last-seen status.</li>
-        </ul>
-
-        <h2>3. 24-hour auto-deletion</h2>
-        <p>Every message is written with an <code>expiresAt</code> timestamp 24 hours in the future. A Firestore TTL policy deletes expired documents automatically. Copies on your own device stay in your browser cache until you clear it from Settings.</p>
-
-        <h2>4. Local cache</h2>
-        <p>Decrypted messages are stored in your browser's IndexedDB so your history loads without re-downloading. You can export it as JSON or clear it at any time from Settings. Clearing the cache does not delete the server copy, which expires on its own.</p>
-
-        <h2>5. Cookies and analytics</h2>
-        <p>The app uses no advertising cookies and no third-party analytics scripts. Your theme preference is saved in localStorage on your device.</p>
-
-        <h2>6. Third parties</h2>
-        <ul>
-          <li>Google Firebase Authentication and Cloud Firestore — account sign-in and database.</li>
-          <li>Cloudflare — DNS, DDoS protection, WAF rate limiting and HTTPS.</li>
-          <li>GitHub Pages — static hosting.</li>
-        </ul>
-
-        <h2>7. Account deletion</h2>
-        <p>Open <a href="settings.html">Settings → Delete my account</a>. You type your username, then Google asks you to confirm you are the account holder; after that your profile, your friend list and the messages you sent are deleted immediately, and the local cache on that browser is cleared. We do not act on deletion requests sent by email, because an email address cannot prove who sent it. If you cannot sign in, contact us and we will ask you to verify the account first.</p>
-
-        <h2>8. Children</h2>
-        <p>This service is not directed at children under 13. If you believe a child has created an account, contact us and we will remove it.</p>
-
-        <h2>9. Changes</h2>
-        <p>Material changes to this policy will be noted in the <a href="blogs/">blog</a> and reflected in the date above.</p>
-
-        <h2>10. Contact</h2>
-        <p>Questions about this policy go through the <a href="contact.html">contact page</a>.</p>
-      
-        <h2>11. What we do NOT collect any more</h2>
-
-        <h2>12. Security</h2>
-        <ul>
-          <li>Messages are encrypted in your browser (ECDH P-256 key exchange, AES-GCM 256) before they are sent. The server stores ciphertext only.</li>
-          <li>Firestore security rules limit every chat to its two participants and every profile write to its owner.</li>
-          <li>Your private key never leaves your device. If you lose it, you lose the ability to read old messages — we cannot recover it for you.</li>
-          <li>No system is perfect. We cannot guarantee that a device you use is free of malware, or that the person you message will not screenshot what you send.</li>
-        </ul>
-
-        <h2>13. Data retention</h2>
-        <ul>
-          <li><strong>Messages:</strong> 24 hours from the moment they are sent. The app hides and deletes expired messages the next time either person opens the chat.</li>
-          <li><strong>Profile and friend list:</strong> until you delete your account.</li>
-          <li><strong>Friend requests:</strong> until they are accepted, declined or withdrawn.</li>
-          <li><strong>Chess games:</strong> the board state is kept until you start a new game or delete your account.</li>
-          <li><strong>Local cache:</strong> on your device until you clear it in Settings.</li>
-        </ul>
-
-        <h2>14. Your rights</h2>
-        <p>You can see everything we store about you from your own profile and Settings. You can export your local cache as JSON, clear it, and delete your entire account from Settings. If you are in a region with data-protection law (for example GDPR or India's DPDP Act), those rights apply to the data listed in section 1 — and most of them you can exercise yourself, instantly.</p>
-
-        <h2>15. Children</h2>
-        <p>socialpause is not intended for children under 13 (or the minimum age in your country). If you believe a child has created an account, contact us and we will remove it.</p>
-
-        <h2>16. Changes to this policy</h2>
-        <p>If we change how data is handled, this page will be updated and the date at the top will change. Material changes will also be noted on the <a href="blogs/">blog</a>.</p>
-
-        <h2>17. Contact</h2>
-        <p>Privacy questions go through the <a href="contact.html">contact page</a>, or message <a href="profile.html">@mohak</a> directly.</p>
-      </div>
-    </div>
-  </main>
-</div>
-<footer id="site-footer" class="site-footer"></footer>
-<script type="module" src="assets/js/shell.js?v=2026.12.30.23"></script>
-</body>
+<body><p>Moved to <a href="privacy/">privacy/</a>.</p></body>
 </html>

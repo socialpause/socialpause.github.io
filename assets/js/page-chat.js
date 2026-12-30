@@ -369,7 +369,7 @@ function showKeyWarning() {
   n.id = "key-warning";
   n.className = "notice warn key-warning";
   n.innerHTML = 'This browser does not have your private key, so it cannot read your messages. ' +
-    '<a href="' + ROOT + 'settings.html">Restore your key backup</a> in Settings — do not create a new one, ' +
+    '<a href="' + ROOT + 'settings/">Restore your key backup</a> in Settings — do not create a new one, ' +
     'that would make the old messages unreadable for good.';
   win.prepend(n);
 }
@@ -421,7 +421,7 @@ async function openChat(uid) {
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6l-1 4h-4L9 3z"/><path d="M8 7h8l-1 5H9L8 7z"/><path d="M9 12h6l1 5H8l1-5z"/><path d="M7 17h10v4H7z"/></svg>
         <span>Chess</span>
       </a>
-      <a class="btn btn-sm" href="${ROOT}profile.html?u=${encodeURIComponent(peer.uid)}">Profile</a>
+      <a class="btn btn-sm" href="${ROOT}profile/?u=${encodeURIComponent(peer.uid)}">Profile</a>
     </div>`;
 
   // Only friends can message. If they are not a friend yet, offer to send a request.
@@ -679,7 +679,7 @@ async function boot() {
     $("chat-gate").classList.remove("hidden");
     return;
   }
-  if (!st.profile) { location.href = "setup.html"; return; }
+  if (!st.profile) { location.href = ROOT + "setup/"; return; }
 
   $("chat-layout").classList.remove("hidden");
 

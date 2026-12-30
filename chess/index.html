@@ -13,7 +13,7 @@
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.0.0/firebase-app.js">
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.0.0/firebase-auth.js">
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js">
-  <link rel="stylesheet" href="../assets/css/styles.css?v=2026.12.30.23">
+  <link rel="stylesheet" href="../assets/css/styles.css?v=2026.12.30.24">
 </head>
 <body data-page="chess" data-root="../">
 <header id="site-header" class="site-header"></header>
@@ -24,7 +24,7 @@
     <div id="chess-gate" class="empty-state hidden">
       <h2>Sign in to play</h2>
       <p>Chess needs an account — so your games have a name on them.</p>
-      <a class="btn btn-primary" href="../index.html">Go to sign in</a>
+      <a class="btn btn-primary" href="../">Go to sign in</a>
     </div>
 
     <div id="chess-layout" class="hidden">
@@ -35,6 +35,7 @@
             <h1>Play chess</h1>
           </div>
           <div class="chess-head-actions">
+            <a class="btn btn-sm" href="../puzzles/">Puzzles</a>
             <a class="btn btn-sm" href="../chat/">Back to chat</a>
           </div>
         </div>
@@ -51,7 +52,6 @@
               <div class="chip-row" id="opt-mode">
                 <button class="chip on" data-mode="friend" type="button">Friend (room code)</button>
                 <button class="chip" data-mode="bot" type="button">Bot</button>
-                <button class="chip" data-mode="puzzle" type="button">Puzzle</button>
               </div>
             </div>
 
@@ -85,20 +85,6 @@
                 <button class="chip" data-time="300" type="button">5 min</button>
                 <button class="chip" data-time="600" type="button">10 min</button>
               </div>
-            </div>
-
-            <div class="chess-opt hidden" id="opt-puzzle-wrap">
-              <label>Puzzle</label>
-              <div class="chip-row" id="opt-puzzle">
-                <button class="chip on" data-puzzle="0" type="button">Back-rank mate</button>
-                <button class="chip" data-puzzle="1" type="button">Scholar's mate</button>
-                <button class="chip" data-puzzle="2" type="button">Smothered mate</button>
-                <button class="chip" data-puzzle="3" type="button">Take the last rank</button>
-                <button class="chip" data-puzzle="4" type="button">Rook on the eighth</button>
-                <button class="chip" data-puzzle="5" type="button">Ladder mate in two</button>
-                <button class="chip" data-puzzle="6" type="button">Promote with check</button>
-              </div>
-              <p class="muted small" style="margin-top:8px">You play the side to move. Find the best move — a wrong move is taken back.</p>
             </div>
 
             <div class="chess-opt hidden" id="opt-side-wrap">
@@ -135,40 +121,39 @@
           </div>
 
           <div class="chess-stage">
-            <div class="chess-board-col">
-              <div class="chess-player-row" id="row-top">
-                <img class="avatar avatar-32" id="cp-top-avatar" src="../assets/avatars/avatar-1.svg" alt="">
-                <div class="cpr-text">
-                  <span class="cpr-name" id="cp-top-name">—</span>
-                  <span class="cpr-captured" id="cp-top-captured"></span>
-                </div>
-                <span class="clock" id="clock-top">--:--</span>
+            <div class="chess-player-row" id="row-top">
+              <img class="avatar avatar-32" id="cp-top-avatar" src="../assets/avatars/avatar-1.svg" alt="">
+              <div class="cpr-text">
+                <span class="cpr-name" id="cp-top-name">—</span>
+                <span class="cpr-captured" id="cp-top-captured"></span>
               </div>
-
-              <div class="chess-board-wrap">
-                <div class="chess-board board-classic" id="chess-board" aria-label="Chess board"></div>
-              </div>
-
-              <div class="chess-player-row" id="row-bottom">
-                <img class="avatar avatar-32" id="cp-bottom-avatar" src="../assets/avatars/avatar-1.svg" alt="">
-                <div class="cpr-text">
-                  <span class="cpr-name" id="cp-bottom-name">—</span>
-                  <span class="cpr-captured" id="cp-bottom-captured"></span>
-                </div>
-                <span class="clock" id="clock-bottom">--:--</span>
-              </div>
+              <span class="clock" id="clock-top">--:--</span>
             </div>
 
-            <aside class="chess-side">
+            <div class="chess-board-wrap">
+              <div class="chess-board board-classic" id="chess-board" aria-label="Chess board"></div>
+            </div>
+
+            <div class="chess-player-row" id="row-bottom">
+              <img class="avatar avatar-32" id="cp-bottom-avatar" src="../assets/avatars/avatar-1.svg" alt="">
+              <div class="cpr-text">
+                <span class="cpr-name" id="cp-bottom-name">—</span>
+                <span class="cpr-captured" id="cp-bottom-captured"></span>
+              </div>
+              <span class="clock" id="clock-bottom">--:--</span>
+            </div>
+
+            <div class="chess-controls">
               <div class="chess-status" id="chess-status">Loading…</div>
-              <ol class="chess-moves" id="chess-moves" aria-label="Move list"></ol>
               <div class="chess-actions">
                 <button class="btn btn-sm" id="resign-btn" type="button">Resign</button>
                 <button class="btn btn-sm" id="rematch-btn" type="button" hidden>Rematch</button>
                 <button class="btn btn-sm" id="new-game" type="button">New game</button>
               </div>
-              <p class="muted small chess-hint">Tap a piece, then tap a highlighted square. Promotion asks which piece.</p>
-            </aside>
+            </div>
+
+            <ol class="chess-moves" id="chess-moves" aria-label="Move list"></ol>
+            <p class="muted small chess-hint">Tap a piece, then tap a highlighted square. Promotion asks which piece.</p>
           </div>
         </div>
 
@@ -191,7 +176,7 @@
   </main>
 </div>
 <footer id="site-footer" class="site-footer"></footer>
-<script type="module" src="../assets/js/shell.js?v=2026.12.30.23"></script>
-<script type="module" src="../assets/js/page-chess.js?v=2026.12.30.23"></script>
+<script type="module" src="../assets/js/shell.js?v=2026.12.30.24"></script>
+<script type="module" src="../assets/js/page-chess.js?v=2026.12.30.24"></script>
 </body>
 </html>

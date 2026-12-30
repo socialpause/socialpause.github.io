@@ -17,7 +17,7 @@
   <link rel="icon" type="image/png" href="../assets/img/logo-mark.png">
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
   <link rel="dns-prefetch" href="https://www.gstatic.com">
-  <link rel="stylesheet" href="../assets/css/styles.css?v=2026.12.30.23">
+  <link rel="stylesheet" href="../assets/css/styles.css?v=2026.12.30.24">
 </head>
 <body data-page="blog" data-root="../">
 <header id="site-header" class="site-header"></header>
@@ -28,7 +28,7 @@
       <div class="page-head">
         <div class="eyebrow">Blog</div>
         <h1>Notes on privacy, encryption and small software</h1>
-        <p>15 posts. Plain English, no marketing.</p>
+        <p>20 posts. Plain English, no marketing.</p>
       </div>
       <div class="post-grid">
         <a class="post-card" href="why-messages-should-expire/">
@@ -49,6 +49,18 @@
           <p>Nobody gets to message you until you say yes. That is the whole idea.</p>
           <span class="read-more">Read the post &rarr;</span>
         </a>
+        <a class="post-card" href="how-socialpause-handles-your-data/">
+          <div class="pc-meta"><span class="tag">Privacy</span><span>30 December 2026</span><span>1 min read</span></div>
+          <h2>What socialpause stores, line by line</h2>
+          <p>Every field the database holds about you, and why it is there.</p>
+          <span class="read-more">Read the post &rarr;</span>
+        </a>
+        <a class="post-card" href="why-we-removed-the-message-timer/">
+          <div class="pc-meta"><span class="tag">Design</span><span>30 December 2026</span><span>1 min read</span></div>
+          <h2>Why we removed the countdown from messages</h2>
+          <p>A ticking clock on every bubble made a calm app feel like a bomb.</p>
+          <span class="read-more">Read the post &rarr;</span>
+        </a>
         <a class="post-card" href="how-end-to-end-encryption-works/">
           <div class="pc-meta"><span class="tag">Explainer</span><span>29 December 2026</span><span>3 min read</span></div>
           <h2>How end-to-end encryption actually works</h2>
@@ -59,6 +71,12 @@
           <div class="pc-meta"><span class="tag">Guide</span><span>29 December 2026</span><span>1 min read</span></div>
           <h2>Play chess with a friend, live</h2>
           <p>Open a chat, press Chess, make a move. Both boards update from the same game record.</p>
+          <span class="read-more">Read the post &rarr;</span>
+        </a>
+        <a class="post-card" href="chess-puzzles-explained/">
+          <div class="pc-meta"><span class="tag">Guide</span><span>29 December 2026</span><span>1 min read</span></div>
+          <h2>How the chess puzzles work</h2>
+          <p>Seven positions, a hint button, and a small checker that verifies every line.</p>
           <span class="read-more">Read the post &rarr;</span>
         </a>
         <a class="post-card" href="what-your-chat-app-knows-about-you/">
@@ -73,6 +91,12 @@
           <p>If a message says it cannot be decrypted, it is not a bug — it is the encryption doing its job.</p>
           <span class="read-more">Read the post &rarr;</span>
         </a>
+        <a class="post-card" href="small-details-that-make-chat-feel-fast/">
+          <div class="pc-meta"><span class="tag">Design</span><span>28 December 2026</span><span>1 min read</span></div>
+          <h2>Small details that make a chat feel fast</h2>
+          <p>Switching chats without a reload, painting from cache, and counting reads.</p>
+          <span class="read-more">Read the post &rarr;</span>
+        </a>
         <a class="post-card" href="last-seen-is-a-leak/">
           <div class="pc-meta"><span class="tag">Opinion</span><span>27 December 2026</span><span>2 min read</span></div>
           <h2>The &#x27;last seen&#x27; bar is a privacy leak</h2>
@@ -83,6 +107,12 @@
           <div class="pc-meta"><span class="tag">Changelog</span><span>27 December 2026</span><span>1 min read</span></div>
           <h2>Changelog: chess, friend requests, smaller messages</h2>
           <p>Everything that changed in this update, in one place.</p>
+          <span class="read-more">Read the post &rarr;</span>
+        </a>
+        <a class="post-card" href="what-happens-when-you-delete-your-account/">
+          <div class="pc-meta"><span class="tag">Privacy</span><span>27 December 2026</span><span>1 min read</span></div>
+          <h2>What actually happens when you delete your account</h2>
+          <p>Google confirms it is you, then the documents go one by one.</p>
           <span class="read-more">Read the post &rarr;</span>
         </a>
         <a class="post-card" href="key-backup-guide/">
@@ -126,6 +156,17 @@
   </main>
 </div>
 <footer id="site-footer" class="site-footer"></footer>
+<script>
+  // Shown only when the file is opened straight from disk (file://), where ES modules cannot load.
+  if (location.protocol === "file:") {
+    document.addEventListener("DOMContentLoaded", function () {
+      var n = document.createElement("div");
+      n.className = "notice danger file-notice";
+      n.innerHTML = "<strong>Opened as a file.</strong> This app needs http(s) — browsers block JavaScript modules on <code>file://</code>, so sign-in and the header cannot run. Deploy the folder to GitHub Pages, or serve it locally.";
+      document.body.insertBefore(n, document.body.firstChild);
+    });
+  }
+</script>
 <script type="module" src="../assets/js/shell.js"></script>
 </body>
 </html>

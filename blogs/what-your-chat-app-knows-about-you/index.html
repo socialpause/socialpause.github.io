@@ -17,7 +17,7 @@
   <link rel="icon" type="image/png" href="../../assets/img/logo-mark.png">
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
   <link rel="dns-prefetch" href="https://www.gstatic.com">
-  <link rel="stylesheet" href="../../assets/css/styles.css?v=2026.12.30.23">
+  <link rel="stylesheet" href="../../assets/css/styles.css?v=2026.12.30.24">
 </head>
 <body data-page="blog" data-root="../../">
 <header id="site-header" class="site-header"></header>
@@ -66,13 +66,24 @@
 
       </article>
       <nav class="post-nav">
-        <a href="../chess-with-a-friend/"><span class="pn-label">&larr; Newer</span><span class="pn-title">Play chess with a friend, live</span></a>
+        <a href="../chess-puzzles-explained/"><span class="pn-label">&larr; Newer</span><span class="pn-title">How the chess puzzles work</span></a>
         <a href="../what-your-private-key-really-is/" style="text-align:right"><span class="pn-label">Older &rarr;</span><span class="pn-title">What your private key really is (and why the error message was right)</span></a>
       </nav>
     </div>
   </main>
 </div>
 <footer id="site-footer" class="site-footer"></footer>
+<script>
+  // Shown only when the file is opened straight from disk (file://), where ES modules cannot load.
+  if (location.protocol === "file:") {
+    document.addEventListener("DOMContentLoaded", function () {
+      var n = document.createElement("div");
+      n.className = "notice danger file-notice";
+      n.innerHTML = "<strong>Opened as a file.</strong> This app needs http(s) — browsers block JavaScript modules on <code>file://</code>, so sign-in and the header cannot run. Deploy the folder to GitHub Pages, or serve it locally.";
+      document.body.insertBefore(n, document.body.firstChild);
+    });
+  }
+</script>
 <script type="module" src="../../assets/js/shell.js"></script>
 </body>
 </html>

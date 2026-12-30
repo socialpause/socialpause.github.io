@@ -1,80 +1,12 @@
 <!doctype html>
-<html lang="en" data-theme="light">
+<html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Frequently asked questions about socialpause: 24-hour expiry, encryption, avatars, location and limits.">
-  <title>FAQ · socialpause</title>
-  <link rel="canonical" href="https://socialpause.github.io/faq.html">
-  <meta property="og:type" content="website">
-  <meta property="og:site_name" content="socialpause">
-  <meta property="og:title" content="FAQ · socialpause">
-  <meta property="og:description" content="Frequently asked questions about socialpause: 24-hour expiry, encryption, avatars, location and limits.">
-  <meta property="og:url" content="https://socialpause.github.io/faq.html">
-  <meta property="og:image" content="https://socialpause.github.io/assets/img/logo-lockup.png">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="FAQ · socialpause">
-  <meta name="twitter:description" content="Frequently asked questions about socialpause: 24-hour expiry, encryption, avatars, location and limits.">
-  <meta name="theme-color" content="#17150f">
-  <link rel="icon" type="image/png" href="assets/img/logo-mark.png">
-  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
-  <link rel="dns-prefetch" href="https://www.gstatic.com">
-  <link rel="stylesheet" href="assets/css/styles.css?v=2026.12.30.23">
+  <title>Redirecting…</title>
+  <link rel="canonical" href="https://socialpause.github.io/faq/">
+  <meta name="robots" content="noindex">
+  <meta http-equiv="refresh" content="0; url=faq/">
+  <script>location.replace("faq/" + location.search + location.hash);</script>
 </head>
-<body data-page="faq">
-<header id="site-header" class="site-header"></header>
-<div class="layout">
-  <aside id="site-sidebar" class="sidebar"></aside>
-  <main class="main">
-    <div class="page-narrow">
-      <div class="page-head">
-        <h1>Frequently asked questions</h1>
-        <p>Short answers about expiry, encryption, avatars, location and limits.</p>
-      </div>
-
-      <details class="faq" open>
-        <summary>What does "24-hour TTL" actually mean?</summary>
-        <div class="faq-body">Every message is saved with an <code>expiresAt</code> timestamp set 24 hours ahead. Firestore's TTL policy watches that field and deletes the document once it passes, usually within a day of the expiry time. In the app, expired messages are also hidden immediately, and each bubble shows a countdown.</div>
-      </details>
-
-      <details class="faq">
-        <summary>Can the server read my messages?</summary>
-        <div class="faq-body">No. Encryption happens in your browser before the message is written to the database. The server only stores a ciphertext string and an IV. Your private key is stored in this browser's IndexedDB and is never uploaded.</div>
-      </details>
-
-      <details class="faq">
-        <summary>Why can't I upload my own avatar?</summary>
-        <div class="faq-body">Preset avatars only. Allowing uploads would mean storing and serving arbitrary files, which adds a moderation problem and an attack surface this app does not want. There are 12 presets; you can change yours any time from your profile.</div>
-      </details>
-
-      <details class="faq">
-        <summary>Do you store my location or IP address?</summary>
-        <div class="faq-body">No. socialpause does not look up or store your location, your city or your IP address. There is no "nearby people" feature any more — you find people by @username or name from Search people, and they have to accept your friend request before you can message.</div>
-      </details>
-
-      <details class="faq">
-        <summary>Why is there no online or last-seen status?</summary>
-        <div class="faq-body">A last-seen bar is a constant leak of when you are awake and at your phone. socialpause shows only a live "typing…" indicator while someone is actively writing, which disappears a few seconds after they stop.</div>
-      </details>
-
-      <details class="faq">
-        <summary>What are the rate limits?</summary>
-        <div class="faq-body">Each message can hold at most 200 words or 1,000 characters, and you can send up to 10 messages per minute. The composer shows your remaining allowance and a countdown when you hit the limit. A profanity filter runs before encryption and blocks the message locally.</div>
-      </details>
-
-      <details class="faq">
-        <summary>I signed in on a new device and my old messages won't decrypt. Why?</summary>
-        <div class="faq-body">Your private key lives on the device that created it. Use Settings → Restore key with a backup file from the original device. Without a backup, a new browser generates a fresh key pair and can only read messages sent after that point.</div>
-      </details>
-
-      <details class="faq">
-        <summary>Can I delete my account?</summary>
-        <div class="faq-body">Yes. Go to Settings → Delete my account, type your username, and confirm with Google. That Google confirmation is the verification — it proves you are the account holder, which an email cannot. Your profile, friend list and the messages you sent are deleted immediately, and your local cache is cleared. If you are locked out of your Google account, use the contact form instead; nothing gets deleted from an email alone.</div>
-      </details>
-    </div>
-  </main>
-</div>
-<footer id="site-footer" class="site-footer"></footer>
-<script type="module" src="assets/js/shell.js?v=2026.12.30.23"></script>
-</body>
+<body><p>Moved to <a href="faq/">faq/</a>.</p></body>
 </html>

@@ -1,6 +1,6 @@
 // Onboarding / setup page — first-time profile + key pair generation.
 
-import { state, authReady, avatarUrl, toast } from "./shell.js";
+import { state, authReady, avatarUrl, toast, ROOT } from "./shell.js";
 import { fs, fb, saveLocalPrivateKey, publicPartOf } from "./firebase.js";
 import { generateIdentity } from "./crypto.js";
 
@@ -51,7 +51,7 @@ async function boot() {
   const st = await authReady();
   if (!st.ready) return;
 
-  if (!st.user) { location.replace("index.html"); return; }
+  if (!st.user) { location.replace(ROOT + "./"); return; }
   if (st.profile) { location.replace("chat/"); return; }
 
   $("setup-form").addEventListener("submit", async (e) => {
@@ -91,7 +91,7 @@ async function boot() {
       });
 
       toast("Profile created.");
-      location.href = "index.html";
+      location.href = ROOT + "./";
     } catch (err) {
       console.error(err);
       btn.disabled = false;

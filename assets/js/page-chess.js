@@ -1,4 +1,4 @@
-// Chess — friend rooms (live over Firestore), the bot, and puzzles.
+// Chess — friend rooms (live over Firestore) and the bot. Puzzles live at /puzzles/.
 // Legal moves come from chess.js (MIT, vendored at assets/vendor/chess.js).
 
 import { state, authReady, esc, avatarUrl, toast, ROOT } from "./shell.js";
@@ -36,22 +36,8 @@ let status = "active";        // active | waiting | checkmate | draw | flag | re
 let lowWarned = { w: false, b: false };
 let thinking = false;
 
-const lobby = { mode: "friend", theme: "classic", time: 0, side: "w", puzzle: 0, level: 2 };
+const lobby = { mode: "friend", theme: "classic", time: 0, side: "w", level: 2 };
 
-// Small built-in puzzles. Every line was checked with chess.js.
-const PUZZLES = [
-  { title: "Back-rank mate", fen: "6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1", moves: ["Ra8#"] },
-  { title: "Scholar's mate", fen: "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR w KQkq - 4 4", moves: ["Qxf7#"] },
-  { title: "Smothered mate", fen: "6rk/6pp/8/4N3/8/8/8/6K1 w - - 0 1", moves: ["Nf7#"] },
-  { title: "Take the last rank", fen: "2r3k1/5ppp/8/8/8/8/5PPP/2R3K1 w - - 0 1", moves: ["Rxc8#"] },
-  { title: "Rook on the eighth", fen: "4k3/8/4K3/8/8/8/8/7R w - - 0 1", moves: ["Rh8#"] },
-  { title: "Ladder mate in two", fen: "7k/8/8/8/8/8/R7/1R5K w - - 0 1", moves: ["Ra7", "Kg8", "Rb8#"] },
-  { title: "Promote with check", fen: "6k1/P5pp/8/8/8/8/8/6K1 w - - 0 1", moves: ["a8=Q+", "Kf7"] }
-];
-
-let puzzle = null;
-let puzzleStep = 0;
-let puzzleDone = false;
 
 // ---------------------------------------------------------------------------
 // sound
@@ -100,12 +86,6 @@ function renderBoard() {
 
 function renderStatus() {
   const el = $("chess-status");
-  if (puzzle) {
-    if (puzzleDone) { el.textContent = "Solved — " + puzzle.title + "."; el.className = "chess-status done"; return; }
-    el.textContent = chess.turn() === myColor ? "Your move — find the best move." : "…";
-    el.className = "chess-status" + (chess.turn() === myColor ? " mine" : "");
-    return;
-  }
   if (status === "waiting") { el.textContent = "Waiting for your friend to join…"; el.className = "chess-status"; return; }
   if (status === "left") { el.textContent = "Your friend left the game."; el.className = "chess-status done"; return; }
   if (status === "resigned") { el.textContent = "You resigned."; el.className = "chess-status done"; return; }
@@ -299,9 +279,7 @@ async function onSquare(name) {
     renderAll();
 
     const done = chess.isCheckmate() || chess.isDraw() || chess.isGameOver();
-    if (puzzle) {
-      puzzleCheck();
-    } else if (online) {
+    if (online) {
       pushOnline();
     } else if (!done) {
       botTurn();
@@ -407,64 +385,6 @@ function botTurn() {
     thinking = false;
     renderAll();
   }, 260);
-}
-
-// ---------------------------------------------------------------------------
-// puzzles
-// ---------------------------------------------------------------------------
-function startPuzzle(index) {
-  const p = PUZZLES[index] || PUZZLES[0];
-  online = false;
-  if (unsub) { unsub(); unsub = null; }
-  roomCode = "";
-  puzzle = p;
-  puzzleStep = 0;
-  puzzleDone = false;
-  chess = new Chess(p.fen);
-  myColor = chess.turn();
-  selected = null;
-  legalTargets = new Set();
-  lastMove = { from: "", to: "" };
-  timeControl = 0;
-  status = "active";
-  opponent = { bot: true, displayName: "Puzzle", avatar: "avatar-1" };
-
-  $("chess-lobby").classList.add("hidden");
-  $("chess-game").classList.remove("hidden");
-  $("chess-room").classList.add("hidden");
-  $("chess-board").className = "chess-board board-" + lobby.theme;
-
-  renderAll();
-}
-
-function puzzleCheck() {
-  if (!puzzle || puzzleDone) return;
-  const played = chess.history().slice(-1)[0];
-  if (played !== puzzle.moves[puzzleStep]) {
-    chess.undo();
-    lastMove = { from: "", to: "" };
-    renderAll();
-    playSound("capture");
-    toast("Not the move — try again.");
-    return;
-  }
-  puzzleStep++;
-  playSound(chess.isCheckmate() ? "notify" : "move");
-
-  if (puzzleStep >= puzzle.moves.length) {
-    puzzleDone = true;
-    renderAll();
-    playSound("notify");
-    return;
-  }
-
-  busy = true;
-  setTimeout(() => {
-    try { chess.move(puzzle.moves[puzzleStep]); puzzleStep++; } catch (e) { console.error(e); }
-    busy = false;
-    if (puzzleStep >= puzzle.moves.length) puzzleDone = true;
-    renderAll();
-  }, 520);
 }
 
 // ---------------------------------------------------------------------------
@@ -607,7 +527,6 @@ function startBotGame() {
   online = false;
   if (unsub) { unsub(); unsub = null; }
   roomCode = "";
-  puzzle = null;
   chess = new Chess();
   selected = null;
   legalTargets = new Set();
@@ -633,8 +552,6 @@ function backToLobby() {
   if (unsub) { unsub(); unsub = null; }
   online = false;
   roomCode = "";
-  puzzle = null;
-  puzzleDone = false;
   status = "active";
   $("chess-game").classList.add("hidden");
   $("chess-lobby").classList.remove("hidden");
@@ -648,7 +565,7 @@ async function boot() {
   if (!st.ready) return;
 
   if (!st.user) { $("chess-gate").classList.remove("hidden"); return; }
-  if (!st.profile) { location.href = "../setup.html"; return; }
+  if (!st.profile) { location.href = ROOT + "setup/"; return; }
 
   me = st.user.uid;
   profile = st.profile;
@@ -658,22 +575,19 @@ async function boot() {
   wireChipRow("opt-theme", "theme", (v) => v);
   wireChipRow("opt-time", "time", (v) => Number(v));
   wireChipRow("opt-side", "side", (v) => v);
-  wireChipRow("opt-puzzle", "puzzle", (v) => Number(v));
   wireChipRow("opt-level", "level", (v) => Number(v));
 
   const syncOptions = () => {
     $("opt-side-wrap").classList.toggle("hidden", lobby.mode !== "bot");
     $("opt-level-wrap").classList.toggle("hidden", lobby.mode !== "bot");
-    $("opt-puzzle-wrap").classList.toggle("hidden", lobby.mode !== "puzzle");
-    $("opt-time-wrap").classList.toggle("hidden", lobby.mode === "puzzle");
+    $("opt-time-wrap").classList.remove("hidden");
   };
   $("opt-mode").addEventListener("click", syncOptions);
   syncOptions();
   renderPreview();
 
   $("start-game").addEventListener("click", () => {
-    if (lobby.mode === "puzzle") startPuzzle(lobby.puzzle);
-    else if (lobby.mode === "bot") startBotGame();
+    if (lobby.mode === "bot") startBotGame();
     else createRoom(null);
   });
 
@@ -716,7 +630,6 @@ async function boot() {
       $("rematch-btn").hidden = true;
       return;
     }
-    if (puzzle) { startPuzzle(lobby.puzzle); return; }
     startBotGame();
   });
 

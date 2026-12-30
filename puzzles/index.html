@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chess puzzles · socialpause</title>
+  <meta name="description" content="Small chess puzzles — find the mate.">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#17150f">
+  <link rel="icon" type="image/png" href="../assets/img/logo-mark.png">
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="../assets/css/styles.css?v=2026.12.30.24">
+</head>
+<body data-page="chess" data-root="../">
+<header id="site-header" class="site-header"></header>
+<div class="layout">
+  <aside id="site-sidebar" class="sidebar"></aside>
+  <main class="main">
+
+    <div class="chess-shell">
+      <div class="chess-head">
+        <div>
+          <div class="eyebrow">Chess</div>
+          <h1>Puzzles</h1>
+        </div>
+        <div class="chess-head-actions">
+          <a class="btn btn-sm" href="../chess/">Play a game</a>
+        </div>
+      </div>
+
+      <div class="pz-stage">
+        <div class="pz-board-col">
+          <div class="chess-player-row" id="pz-top">
+            <span class="cpr-name" id="pz-title">Puzzle</span>
+            <span class="cpr-captured" id="pz-count"></span>
+          </div>
+          <div class="chess-board-wrap">
+            <div class="chess-board board-classic" id="pz-board" aria-label="Puzzle board"></div>
+          </div>
+          <div class="pz-status" id="pz-status">Find the best move.</div>
+        </div>
+
+        <aside class="pz-side">
+          <div class="pz-actions">
+            <button class="btn btn-sm" id="pz-hint" type="button">Hint</button>
+            <button class="btn btn-sm" id="pz-retry" type="button">Retry</button>
+            <button class="btn btn-sm btn-primary" id="pz-next" type="button">Next</button>
+          </div>
+          <ol class="pz-list" id="pz-list"></ol>
+        </aside>
+      </div>
+    </div>
+
+  </main>
+</div>
+<footer id="site-footer" class="site-footer"></footer>
+<script type="module" src="../assets/js/shell.js?v=2026.12.30.24"></script>
+<script type="module" src="../assets/js/page-puzzles.js?v=2026.12.30.24"></script>
+</body>
+</html>

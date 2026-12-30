@@ -1,6 +1,6 @@
 // Settings page — cache export/clear, key backup/restore, theme, logout.
 
-import { state, authReady, toast, winterOn, setWinter } from "./shell.js";
+import { state, authReady, toast, winterOn, setWinter, ROOT } from "./shell.js";
 import { signOutUser, getLocalPrivateKey, saveLocalPrivateKey, fs, deleteMyAccount } from "./firebase.js";
 import { idbGetAll, idbClear, idbDelete } from "./idb.js";
 
@@ -35,7 +35,7 @@ async function boot() {
     $("settings-gate").classList.remove("hidden");
     return;
   }
-  if (!st.profile) { location.href = "setup.html"; return; }
+  if (!st.profile) { location.href = ROOT + "setup/"; return; }
 
   $("settings-body").classList.remove("hidden");
   refreshCacheCount();
@@ -159,7 +159,7 @@ async function boot() {
       // wipe the local copy too
       await idbClear("messages").catch(() => {});
       await idbDelete("meta", "privkey:" + myUid).catch(() => {});
-      location.href = "index.html";
+      location.href = ROOT + "./";
     } catch (e) {
       const code = e && e.code ? e.code : "";
       const msg = code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request"
@@ -209,7 +209,7 @@ async function boot() {
     }
     confirmBtn.disabled = true;
     await signOutUser();
-    location.href = "index.html";
+    location.href = ROOT + "./";
   });
 }
 

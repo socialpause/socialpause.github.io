@@ -32,9 +32,9 @@ export const APP_CONFIG = {
   rateLimitPerMinute: 10,
   messageTtlHours: 24,
   // Public version shown in the footer.
-  version: "1.14",
+  version: "1.15",
   // Internal build stamp — used to version asset URLs (?v=) so browsers pick up new files.
-  build: "2026.12.30.23"
+  build: "2026.12.30.24"
 };
 
 export function isConfigured() {

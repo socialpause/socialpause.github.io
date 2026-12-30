@@ -182,7 +182,7 @@ function headerHtml() {
   return `
     <button class="btn btn-icon back-btn" id="back-btn" type="button" aria-label="Go back" hidden>${ICON.back}</button>
     <button class="btn btn-icon sidebar-toggle" id="sidebar-toggle" aria-label="Toggle menu">${ICON.menu}</button>
-    <a class="brand" href="${ROOT}index.html?stay=1">${ICON.logo}<span>${esc(APP_CONFIG.appName)}</span></a>
+    <a class="brand" href="${ROOT}index/?stay=1">${ICON.logo}<span>${esc(APP_CONFIG.appName)}</span></a>
     <div class="header-actions">
       <button class="btn btn-icon winter-btn" id="winter-toggle" type="button" aria-label="Toggle winter theme" title="Winter theme">${ICON.snow}</button>
       <button class="btn btn-icon" id="theme-toggle" aria-label="Toggle theme">${document.documentElement.getAttribute("data-theme") === "dark" ? ICON.sun : ICON.moon}</button>
@@ -193,9 +193,9 @@ function headerHtml() {
         </button>
         <div class="menu" id="profile-menu" hidden>
           <div class="menu-head"><strong>${esc(p.displayName)}</strong><span>@${esc(p.username)}</span></div>
-          <a href="${ROOT}profile.html">My profile</a>
-          <a href="${ROOT}settings.html">Settings</a>
-          <a href="${ROOT}contact.html">Contact &amp; support</a>
+          <a href="${ROOT}profile/">My profile</a>
+          <a href="${ROOT}settings/">Settings</a>
+          <a href="${ROOT}contact/">Contact &amp; support</a>
         </div>
       </div>` : `
       <button class="btn btn-sm btn-primary" id="header-signin" type="button">Sign in</button>`}
@@ -204,18 +204,18 @@ function headerHtml() {
 
 function sidebarHtml() {
   const links = [
-    { page: "home", href: `${ROOT}index.html?stay=1`, label: "Home", icon: ICON.home },
+    { page: "home", href: `${ROOT}index/?stay=1`, label: "Home", icon: ICON.home },
     { page: "chat", href: `${ROOT}chat/`, label: "Chat", icon: ICON.chat },
-    { page: "search", href: `${ROOT}search.html`, label: "Search people", icon: ICON.search },
+    { page: "search", href: `${ROOT}search/`, label: "Search people", icon: ICON.search },
     { page: "chess", href: `${ROOT}chess/`, label: "Chess", icon: ICON.chess },
-    { page: "profile", href: `${ROOT}profile.html`, label: "Profile", icon: ICON.user },
-    { page: "settings", href: `${ROOT}settings.html`, label: "Settings", icon: ICON.gear }
+    { page: "profile", href: `${ROOT}profile/`, label: "Profile", icon: ICON.user },
+    { page: "settings", href: `${ROOT}settings/`, label: "Settings", icon: ICON.gear }
   ];
   const nav = links.map((l) => `<a class="side-link${l.page === PAGE ? " active" : ""}" href="${l.href}"${l.page === PAGE ? ' aria-current="page"' : ""}>${l.icon}${l.label}</a>`).join("");
 
   const pinned = (APP_CONFIG.authorUid || APP_CONFIG.authorUsername)
     ? `<div class="side-title">Pinned</div>
-       <a class="side-person" id="pinned-author" href="${ROOT}profile.html">
+       <a class="side-person" id="pinned-author" href="${ROOT}profile/">
          <img class="avatar avatar-28" src="${avatarUrl("avatar-9")}" alt="">
          <span class="sp-text"><span class="sp-name">Message the Author</span><span class="sp-sub">@${esc(APP_CONFIG.authorUsername || "")}</span></span>
        </a>`
@@ -240,13 +240,13 @@ function footerHtml() {
   return `
     <div class="footer-inner">
       <nav class="footer-links">
-        <a href="${ROOT}about.html">About</a>
+        <a href="${ROOT}about/">About</a>
         <a href="${ROOT}blogs/">Blog</a>
-        <a href="${ROOT}faq.html">FAQ</a>
-        <a href="${ROOT}terms.html">Terms</a>
-        <a href="${ROOT}privacy.html">Privacy</a>
-        <a href="${ROOT}contact.html">Contact</a>
-        <a id="admin-link" href="${ROOT}profile.html" title="Admin profile">Admin · @${esc(APP_CONFIG.authorUsername || "mohak")}</a>
+        <a href="${ROOT}faq/">FAQ</a>
+        <a href="${ROOT}terms/">Terms</a>
+        <a href="${ROOT}privacy/">Privacy</a>
+        <a href="${ROOT}contact/">Contact</a>
+        <a id="admin-link" href="${ROOT}profile/" title="Admin profile">Admin · @${esc(APP_CONFIG.authorUsername || "mohak")}</a>
       </nav>
       <div class="footer-meta">
         <span>&copy; ${new Date().getFullYear()} ${esc(APP_CONFIG.appName)}</span>
@@ -260,11 +260,11 @@ function footerHtml() {
 function buildBottomNav() {
   if (document.querySelector(".bottom-nav")) return;
   const items = [
-    { page: "home", href: `${ROOT}index.html?stay=1`, label: "Home", icon: ICON.home },
-    { page: "search", href: `${ROOT}search.html`, label: "Search", icon: ICON.search },
+    { page: "home", href: `${ROOT}index/?stay=1`, label: "Home", icon: ICON.home },
+    { page: "search", href: `${ROOT}search/`, label: "Search", icon: ICON.search },
     { page: "chat", href: `${ROOT}chat/`, label: "Chat", icon: ICON.chat },
     { page: "chess", href: `${ROOT}chess/`, label: "Chess", icon: ICON.chess },
-    { page: "profile", href: `${ROOT}profile.html`, label: "Profile", icon: ICON.user }
+    { page: "profile", href: `${ROOT}profile/`, label: "Profile", icon: ICON.user }
   ];
   const nav = document.createElement("nav");
   nav.className = "bottom-nav";
@@ -344,7 +344,7 @@ function wireHeader() {
     if (PAGE === "home" && document.getElementById("signin-btn")) {
       document.getElementById("signin-btn").click();
     } else {
-      location.href = ROOT + "index.html";
+      location.href = ROOT + "./";
     }
   });
 
@@ -421,7 +421,7 @@ async function renderSidebarLists() {
       const profiles = await Promise.all(reqs.map((r) => getMyProfile(r.from).catch(() => null)));
       requestsBox.innerHTML = profiles.filter(Boolean).map((u) => `
         <div class="side-request" data-uid="${esc(u.uid)}">
-          <a class="side-person" href="${ROOT}profile.html?u=${encodeURIComponent(u.uid)}">
+          <a class="side-person" href="${ROOT}profile/?u=${encodeURIComponent(u.uid)}">
             <img class="avatar avatar-28" src="${avatarUrl(u.avatar)}" alt="">
             <span class="sp-text"><span class="sp-name">${esc(u.displayName)}</span><span class="sp-sub">@${esc(u.username)}</span></span>
           </a>
@@ -476,7 +476,7 @@ async function resolveAdmin() {
   }
   if (uid) {
     const admin = document.getElementById("admin-link");
-    if (admin) admin.href = `${ROOT}profile.html?u=${encodeURIComponent(uid)}`;
+    if (admin) admin.href = `${ROOT}profile/?u=${encodeURIComponent(uid)}`;
     const pinned = document.getElementById("pinned-author");
     if (pinned) pinned.href = `${ROOT}chat/?u=${encodeURIComponent(uid)}`;
   }
@@ -510,14 +510,14 @@ async function boot() {
   if (!isConfigured()) {
     if (header) header.innerHTML = `
       <button class="btn btn-icon sidebar-toggle" id="sidebar-toggle" aria-label="Toggle menu">${ICON.menu}</button>
-      <a class="brand" href="${ROOT}index.html?stay=1">${ICON.logo}<span>${esc(APP_CONFIG.appName)}</span></a>
+      <a class="brand" href="${ROOT}index/?stay=1">${ICON.logo}<span>${esc(APP_CONFIG.appName)}</span></a>
       <div class="header-actions">
         <button class="btn btn-icon" id="theme-toggle" aria-label="Toggle theme">${document.documentElement.getAttribute("data-theme") === "dark" ? ICON.sun : ICON.moon}</button>
       </div>`;
     if (sidebar) sidebar.innerHTML = `<div class="side-title">Navigate</div>
-      <a class="side-link" href="${ROOT}index.html">${ICON.home}Home</a>
-      <a class="side-link" href="${ROOT}about.html">${ICON.user}About</a>
-      <a class="side-link" href="${ROOT}faq.html">${ICON.chat}FAQ</a>`;
+      <a class="side-link" href="${ROOT}index/">${ICON.home}Home</a>
+      <a class="side-link" href="${ROOT}about/">${ICON.user}About</a>
+      <a class="side-link" href="${ROOT}faq/">${ICON.chat}FAQ</a>`;
     wireHeader();
     initMotion();
     const note = document.getElementById("config-notice");

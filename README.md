@@ -534,3 +534,18 @@ match /games/{code} {
 - Resign button, Rematch (restarts the room or the bot game), captured-piece display, move list.
 - Puzzle 7 "Promote with check" exercises the promotion picker; every puzzle line is re-checked
   against chess.js (`Ra8#`, `Qxf7#`, `Nf7#`, `Rxc8#`, `Rh8#`, `Ra7 Kg8 Rb8#`, `a8=Q+ Kf7`).
+
+## Version 1.15 — clean URLs, puzzles page, chess layout
+
+- **No `.html` in URLs.** `about/ faq/ privacy/ terms/ contact/ search/ profile/ settings/ setup/`
+  are folders with an `index.html`; the old `about.html` style URLs are 10-line redirect stubs.
+  `chat/`, `blogs/`, `chess/` and `puzzles/` were already folders. Root is `/`.
+- **Puzzles moved to `/puzzles/`** — a small trainer: puzzle list with ticks, board, Hint (highlights
+  the piece), Retry, Next, progress `n / 7 solved` stored in `sp-puzzles-solved`. The puzzle chip is
+  gone from the chess lobby; a *Puzzles* button sits in the chess header.
+- **Chess layout is now a single column** — opponent row, board, your row, status + buttons, and a
+  horizontally scrolling move strip. The board is capped at 560px and every square is forced to the
+  same size (`grid-template-columns: repeat(8,1fr); grid-template-rows: repeat(8,1fr)` +
+  `aspect-ratio: 1`).
+- **5 more blog posts** (20 total): what socialpause stores, why the message countdown went, how
+  puzzles work, what makes chat feel fast, what account deletion removes.

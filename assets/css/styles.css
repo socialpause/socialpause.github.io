@@ -1327,3 +1327,66 @@ body.chat-full .sidebar .side-link.active { background: var(--accent-soft); }
   transition: transform var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
 }
 .promo-btn:hover { transform: translateY(-2px); border-color: var(--line-strong); }
+
+/* ==========================================================================
+   Chess v3 — single-column stage, equal squares, moves strip
+   ========================================================================== */
+.chess-shell { max-width: 640px; }
+.chess-stage {
+  display: flex; flex-direction: column; gap: 10px;
+  max-width: 560px; margin: 0 auto;
+}
+.chess-board { width: 100%; max-width: 100%; }
+/* every square exactly the same size */
+.chess-board { grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); }
+.chess-board .sq { aspect-ratio: 1 / 1; }
+
+.chess-controls { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; }
+.chess-controls .chess-status { text-align: center; }
+.chess-controls .chess-actions { justify-content: center; }
+.chess-controls .chess-actions .btn { flex: 0 1 auto; }
+
+.chess-moves {
+  display: flex; flex-wrap: nowrap; gap: 0; overflow-x: auto; overflow-y: hidden;
+  max-height: none; padding: 8px 12px; line-height: 1.5;
+}
+.chess-moves li { flex: none; white-space: nowrap; padding-right: 14px; }
+.chess-moves .cm-empty { padding-right: 0; }
+
+@media (max-width: 700px) {
+  .chess-stage { max-width: 100%; }
+  .chess-shell { max-width: 100%; }
+  .chess-board { max-width: 100%; }
+}
+
+/* ==========================================================================
+   Puzzles page
+   ========================================================================== */
+.pz-stage { display: grid; grid-template-columns: minmax(0, 1fr) 230px; gap: 18px; align-items: start; }
+.pz-board-col { min-width: 0; }
+.pz-board-col .chess-player-row { justify-content: space-between; }
+.pz-status { text-align: center; margin-top: 10px; font-size: 14px; font-weight: 600; color: var(--muted); }
+.pz-status.done { color: var(--ok); }
+
+.pz-side { display: flex; flex-direction: column; gap: 10px; }
+.pz-actions { display: flex; gap: 8px; }
+.pz-actions .btn { flex: 1; }
+.pz-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.pz-item {
+  width: 100%; display: flex; align-items: center; gap: 8px; text-align: left;
+  padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel);
+  color: var(--text); font: inherit; font-size: 13px; cursor: pointer;
+  transition: border-color var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease);
+}
+.pz-item:hover { border-color: var(--line-strong); }
+.pz-item.active { background: var(--accent-soft); border-color: var(--line-strong); }
+.pz-num { width: 18px; color: var(--muted); font-weight: 700; }
+.pz-name { flex: 1; }
+.pz-tick { color: var(--ok); font-weight: 800; }
+
+.chess-board .sq.pz-hint-square { box-shadow: inset 0 0 0 3px #c98a1b; }
+
+@media (max-width: 760px) {
+  .pz-stage { grid-template-columns: 1fr; gap: 12px; }
+  .pz-actions { order: -1; }
+}

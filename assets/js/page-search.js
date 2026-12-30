@@ -1,7 +1,7 @@
 // Search — an explore grid (people + blog posts) with a big search bar on top.
 // Focusing the bar blurs everything else on the page.
 
-import { state, authReady, esc, avatarUrl } from "./shell.js";
+import { state, authReady, esc, avatarUrl, ROOT } from "./shell.js";
 import { searchUsers, getFriends, getSuggestedPeople, getIncomingRequests, hasSentRequest } from "./firebase.js";
 
 const $ = (id) => document.getElementById(id);
@@ -26,7 +26,7 @@ function personTile(u) {
     : requestIds.has(u.uid) ? "Requested you"
     : sentIds.has(u.uid) ? "Request sent"
     : "";
-  return `<a class="explore-tile" href="profile.html?u=${encodeURIComponent(u.uid)}">
+  return `<a class="explore-tile" href="${ROOT}profile/?u=${encodeURIComponent(u.uid)}">
       <img class="avatar avatar-96" src="${avatarUrl(u.avatar)}" alt="">
       <span class="et-name">${esc(u.displayName)}</span>
       <span class="et-sub">@${esc(u.username)}</span>
@@ -35,7 +35,7 @@ function personTile(u) {
 }
 
 function blogTile(b) {
-  return `<a class="explore-tile explore-post" href="blogs/${b.slug}/">
+  return `<a class="explore-tile explore-post" href="${ROOT}blogs/${b.slug}/">
       <span class="ep-tag">${esc(b.tag)}</span>
       <span class="ep-title">${esc(b.title)}</span>
       <span class="ep-date">${esc(b.date)}</span>
