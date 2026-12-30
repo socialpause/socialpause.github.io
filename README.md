@@ -1,97 +1,46 @@
 # socialpause
 
-> A calm, serverless, end-to-end encrypted messaging and photo-first social web app—built as a quiet, Reels-free alternative.
-
-[![Hosted on GitHub Pages](https://img.shields.io/badge/Hosted%20on-GitHub%20Pages-000000?style=flat-square&logo=github)](https://pages.github.com/) [![Secured by Cloudflare](https://img.shields.io/badge/Secured%20by-Cloudflare-F38020?style=flat-square&logo=cloudflare&logoColor=white)](https://www.cloudflare.com/) [![Powered by Firebase](https://img.shields.io/badge/Powered%20by-Firebase-FFCA28?style=flat-square&logo=firebase&logoColor=black)](https://firebase.google.com/)
+**socialpause** is a calm, serverless, end-to-end encrypted messaging and photo-first social web app built as a quiet alternative to noisy social feeds and short-form Reels.
 
 ---
 
-## Overview
+## How It Tackles Mainstream Social Media Apps
 
-**socialpause** is designed for fast, intentional one-to-one conversations without algorithmic feeds, autoplay video noise, or clout metrics. Built on a zero-cost, static-first architecture, it runs completely in the browser with a responsive monochrome UI, Google Sign-In, a simple friend list (add/remove only—no followers), and a direct line to the site's author.
-
----
-
-## Key Features
-
-* **End-to-End Encryption (E2EE):** Uses the browser-native **Web Crypto API** (`ECDH` / `AES-GCM`) to encrypt messages client-side before they ever touch Cloud Firestore.
-* **24-Hour Ephemeral Storage:** Messages are stored in Firestore with an `expiresAt` timestamp (`now + 24h`) and automatically purged via Firestore's native **TTL policy**.
-* **Local Caching:** Decrypted message histories are cached locally in **IndexedDB** for fast reloads, offline viewing, and easy JSON export/clearing.
-* **Google Sign-In & Onboarding:** Required to use the site, with one-click logout. First-time users set a unique `@username` (3–20 chars), display name (max 30 chars), bio (max 150 chars), and choose a **preset avatar** (no custom uploads).
-* **Privacy-First Nearby Suggestions:** Uses coarse City/Region/Country lookup (via a Cloudflare Worker or IP lookup API) to suggest nearby users—**raw IP addresses are never stored**.
-* **Calm Presence:** Live **typing indicators** (via Firebase Realtime Database or debounced flag) with strictly **no online/last-seen status bar**.
-* **Friend List Only:** Add or remove people from your messaging list. No follower counts, no unfollowing drama.
-* **Anti-Abuse & Rate Limiting:** Client-side profanity filters, word/character limits, and per-minute message cooldowns, backed by **Firestore Security Rules** and **Cloudflare WAF**.
-* **Account Deletion:** Users can request account deletion directly from the **Contact** page or by messaging the author.
+* **No Reels or Autoplay Feeds:** Removes endless short-form video loops and algorithm-driven outrage cycles so conversations stay intentional.
+* **No Clout Metrics:** Skips follower/following counts, public popularity bars, and "online / last-seen" tracking—only a clean add/remove friend list and live typing indicators.
+* **Ephemeral by Default:** Messages are encrypted before leaving the browser, stored in Cloud Firestore with a 24-hour TTL expiration, and cached locally for fast access.
+* **Privacy-Minded Discovery:** Uses coarse region-based nearby suggestions instead of storing raw IP addresses, and blocks custom profile-photo uploads to avoid tracking/storage bloat.
+* **Built-In Anti-Abuse:** Combines per-minute message rate limits, word caps, client/rule validation, and a dedicated contact/account-deletion path.
 
 ---
 
-## Tech Stack
+## How People Can Use It
 
-| Layer | Technology |
-| :--- | :--- |
-| **Hosting & Domain** | GitHub Pages (Static Frontend) |
-| **Security & WAF** | Cloudflare DNS (Proxied, Always Use HTTPS, WAF Rate Limiting) |
-| **Authentication** | Firebase Authentication (Google Sign-In) |
-| **Database** | Cloud Firestore (Profiles, Friend Lists, 24h Encrypted Messages) |
-| **Typing Indicators** | Firebase Realtime Database *(recommended)* |
-| **Encryption** | Web Crypto API (`window.crypto.subtle`) |
-| **Local Storage** | IndexedDB |
-| **Contact Form** | Formspree *(or equivalent endpoint)* |
+1. **Sign In:** Open the site and authenticate with Google.
+2. **Set Up Your Profile:** Pick a preset site-hosted avatar, choose a validated `@username`, name, and bio, and record your join date.
+3. **Find & Connect:** Search for people, browse nearby suggestions, and add or remove friends in your messaging list (plus message the site author when needed).
+4. **Message Privately:** Send encrypted messages within the word and per-minute limits; recent chats load fast from local browser cache and expire from the database after 24 hours.
+5. **Manage Data & Session:** Export or clear your local cache in Settings, log out anytime, or submit an account-deletion request via the Contact page.
 
 ---
 
-## Project Structure (11 Pages)
+## How to Use / Self-Host (For Developers)
 
-### Core App Pages (5)
-
-1. `index.html` — Homepage (Dual State: Logged-Out landing / Logged-In dashboard)
-2. `setup.html` — Onboarding / Account Setup (First-time users only)
-3. `chat.html` — Messaging Workspace (Friend list, nearby suggestions, E2EE chat, typing indicator, limits)
-4. `profile.html` — Profile Page (Avatar picker, edit mode, public view mode, joined date)
-5. `settings.html` — Settings (Export/clear local cache, E2EE key backup, theme toggle, log out)
-
-### Content, Support & Legal Pages (6)
-
- 6. `contact.html` — Contact & Account Deletion Request form + author chat link
- 7. `blog.html` — Blogs / Updates (Security explainers, changelogs)
- 8. `about.html` — About (Purpose, author bio, zero-cost tech stack)
- 9. `faq.html` — FAQ (24h TTL, preset avatars, IP privacy, rate limits)
-10. `privacy.html` — Privacy Policy (Google Auth, coarse region, 24h TTL, local cache)
-11. `terms.html` — Terms of Service (Anti-abuse rules, rate limiting, disclaimers)
-
-Every page shares a global **Header** (logo, search, theme toggle, profile menu), **Sidebar** (friend list, author chat, nearby tab, nav), and **Footer** (legal/support links + **`</> View Source Code`** button).
-
----
-
-## Setup & Deployment
-
-1. **Clone the repository:**
-
-   ```bash
-   git clone https://github.com/<your-username>/socialpause.git
-   cd socialpause
-   ```
+1. **Clone the repository** and serve the static site (for example, via **GitHub Pages**).
 2. **Configure Firebase:**
-   * Create a Firebase project and enable **Authentication → Google**.
-   * Add `localhost`, `<your-username>.github.io`, and your custom domain to **Authorized domains**.
-   * Create a **Cloud Firestore** database, paste your `firestore.rules`, and enable a **TTL policy** on the `expiresAt` field for your `messages` collection group.
-   * *(Optional)* Enable **Firebase Realtime Database** for low-latency typing indicators.
-   * Add your public Firebase web config (`apiKey`, `projectId`, `appId`, etc.) to your frontend config file.
-3. **Configure Cloudflare & GitHub Pages:**
-   * Enable **GitHub Pages** on your `main` branch.
-   * Point your custom domain DNS through **Cloudflare** (Proxied / Orange Cloud) with **Always Use HTTPS** and rate-limiting rules enabled.
-4. **Configure Contact Form:**
-   * Set your **Formspree** endpoint in `contact.html` and lock submissions to your domain.
+   * Enable **Google Sign-In** in Firebase Authentication and authorize your `*.github.io` and custom domains.
+   * Create a **Cloud Firestore** database, publish your security rules, and enable a **TTL policy** on the message expiration field.
+   * Optionally configure **Firebase Realtime Database** for low-latency typing state.
+3. **Wire Edge & Support:**
+   * Proxy your custom domain through **Cloudflare** for HTTPS, DNS, and WAF rate limiting.
+   * Connect a coarse geo/region lookup (such as a Cloudflare Worker) and a contact/deletion form endpoint.
+4. **Add Your Config:** Plug your public Firebase web config into the frontend and deploy.
 
 ---
 
-## Security Note
+## Tech Stack & Languages
 
-Never commit private keys or Firebase Admin credentials to this repository. The Firebase web config is intentionally public; all authorization, message size limits, and data isolation must be enforced via **Firestore Security Rules** and **Cloudflare**.
-
----
-
-## License
-
-This project is open source—click **View Source Code** in the app footer to inspect the code, report issues, or contribute.
+* **Languages:** HTML, CSS, JavaScript (plus JSON/Markdown for static content and Firestore rules syntax).
+* **Frontend & Browser APIs:** Static SPA/multi-page UI, **Web Crypto API** (`crypto.subtle` for E2EE), **IndexedDB** for local caching.
+* **Backend-as-a-Service:** **Firebase Authentication**, **Cloud Firestore**, optional **Firebase Realtime Database**.
+* **Hosting, Edge & Forms:** **GitHub Pages**, **Cloudflare** (DNS/HTTPS/WAF), external form endpoint (e.g., Formspree) for contact/deletion requests.
