@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your group chat is leaking more than you think · socialpause</title>
+  <meta name="description" content="Adding people to a chat adds people who can see the shape of your life.">
+  <link rel="icon" type="image/png" href="../../assets/img/logo-mark.png">
+  <link rel="stylesheet" href="../../assets/css/styles.css">
+</head>
+<body data-page="blog" data-root="../../">
+<header id="site-header" class="site-header"></header>
+<div class="layout">
+  <aside id="site-sidebar" class="sidebar"></aside>
+  <main class="main">
+    <div class="page-narrow">
+      <a class="back-link" href="../">&larr; All posts</a>
+      <article class="article card">
+        <div class="post-top"><span class="tag">Privacy</span><span>21 December 2026</span><span>&middot;</span><span>1 min read</span></div>
+        <h1>Your group chat is leaking more than you think</h1>
+
+<p class="lede">Adding people to a chat adds people who can see the shape of your life.</p>
+
+<h2>A group chat is a graph</h2>
+<p>Every group is a small network: who added whom, who talks to whom, who is in the group but never says anything. That graph is often more interesting than the messages. If one member's account is compromised, the whole graph is exposed.</p>
+
+<h2>Three things a group chat reveals</h2>
+<ul>
+  <li><strong>Membership.</strong> Who is in the room, including the people who never post. In some groups that is the sensitive part.</li>
+  <li><strong>Timing.</strong> Who is awake at 2 am, who replies instantly, who has been quiet for a month.</li>
+  <li><strong>Scale.</strong> A group of 200 is a small broadcast network. Anything said there is effectively public among that 200.</li>
+</ul>
+
+<h2>What socialpause does instead</h2>
+<p>There are no group chats. Every conversation is between two people, and the security rules refuse to open it for anyone else. There is no follower count, no broadcast list and no channel.</p>
+<p>That is a limitation, and it is deliberate. It also means the friend list you see is the whole of your network — nothing you did not add yourself.</p>
+
+<h2>If you do need a group</h2>
+<ul>
+  <li>Keep the group small and delete people who leave the project.</li>
+  <li>Turn on disappearing messages if the app has them.</li>
+  <li>Assume every member can screenshot everything.</li>
+  <li>For anything genuinely private, use a one-to-one chat.</li>
+</ul>
+
+<h2>Why one-to-one is the default here</h2>
+<p>Because a private chat should have exactly one reader. Two is the smallest number that still needs a lock.</p>
+
+      </article>
+      <nav class="post-nav">
+        <a href="../how-socialpause-is-built/"><span class="pn-label">&larr; Newer</span><span class="pn-title">How socialpause is built: static files, two services, zero trackers</span></a>
+      </nav>
+    </div>
+  </main>
+</div>
+<footer id="site-footer" class="site-footer"></footer>
+<script>
+  // Shown only when the file is opened straight from disk (file://), where ES modules cannot load.
+  if (location.protocol === "file:") {
+    document.addEventListener("DOMContentLoaded", function () {
+      var n = document.createElement("div");
+      n.className = "notice danger file-notice";
+      n.innerHTML = "<strong>Opened as a file.</strong> This app needs http(s) — browsers block JavaScript modules on <code>file://</code>, so sign-in and the header cannot run. Deploy the folder to GitHub Pages, or serve it locally.";
+      document.body.insertBefore(n, document.body.firstChild);
+    });
+  }
+</script>
+<script type="module" src="../../assets/js/shell.js"></script>
+</body>
+</html>

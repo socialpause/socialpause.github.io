@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Blog · socialpause</title>
+  <meta name="description" content="Posts about privacy, encryption and how socialpause is built.">
+  <link rel="icon" type="image/png" href="../assets/img/logo-mark.png">
+  <link rel="stylesheet" href="../assets/css/styles.css">
+</head>
+<body data-page="blog" data-root="../">
+<header id="site-header" class="site-header"></header>
+<div class="layout">
+  <aside id="site-sidebar" class="sidebar"></aside>
+  <main class="main">
+    <div class="page-narrow">
+      <div class="page-head">
+        <div class="eyebrow">Blog</div>
+        <h1>Notes on privacy, encryption and small software</h1>
+        <p>10 posts. Plain English, no marketing.</p>
+      </div>
+      <div class="post-grid">
+        <a class="post-card" href="why-messages-should-expire/">
+          <div class="pc-meta"><span class="tag">Privacy</span><span>30 December 2026</span><span>2 min read</span></div>
+          <h2>Why your messages should have an expiry date</h2>
+          <p>Every chat you have ever had is probably still sitting on a server somewhere. An expiry date is the simplest way to fix that.</p>
+          <span class="read-more">Read the post &rarr;</span>
+        </a>
+        <a class="post-card" href="how-end-to-end-encryption-works/">
+          <div class="pc-meta"><span class="tag">Explainer</span><span>29 December 2026</span><span>3 min read</span></div>
+          <h2>How end-to-end encryption actually works</h2>
+          <p>Two locks, one shared secret, and a server that only ever sees scrambled text. No maths degree required.</p>
+          <span class="read-more">Read the post &rarr;</span>
+        </a>
+        <a class="post-card" href="what-your-chat-app-knows-about-you/">
+          <div class="pc-meta"><span class="tag">Privacy</span><span>28 December 2026</span><span>2 min read</span></div>
+          <h2>What your chat app knows about you (even when it can&#x27;t read your messages)</h2>
+          <p>Content is only half the story. The other half is who you talk to, when, how often and from where.</p>
+          <span class="read-more">Read the post &rarr;</span>
+        </a>
+        <a class="post-card" href="last-seen-is-a-leak/">
+          <div class="pc-meta"><span class="tag">Opinion</span><span>27 December 2026</span><span>2 min read</span></div>
+          <h2>The &#x27;last seen&#x27; bar is a privacy leak</h2>
+          <p>A tiny grey line that tells everyone when you were awake, at your phone, and ignoring them.</p>
+          <span class="read-more">Read the post &rarr;</span>
+        </a>
+        <a class="post-card" href="key-backup-guide/">
+          <div class="pc-meta"><span class="tag">Guide</span><span>26 December 2026</span><span>2 min read</span></div>
+          <h2>Back up your encryption key before you need it</h2>
+          <p>Your private key lives in one browser. Two minutes now saves a confusing afternoon later.</p>
+          <span class="read-more">Read the post &rarr;</span>
+        </a>
+        <a class="post-card" href="screenshots-are-forever/">
+          <div class="pc-meta"><span class="tag">Privacy</span><span>25 December 2026</span><span>2 min read</span></div>
+          <h2>Encryption doesn&#x27;t stop a screenshot</h2>
+          <p>The lock protects the wire, not the screen. Here is how to think about it.</p>
+          <span class="read-more">Read the post &rarr;</span>
+        </a>
+        <a class="post-card" href="ten-minute-account-security-checklist/">
+          <div class="pc-meta"><span class="tag">Guide</span><span>24 December 2026</span><span>2 min read</span></div>
+          <h2>A ten-minute account security checklist</h2>
+          <p>Ten minutes now, a lot fewer bad days later. Do these in order.</p>
+          <span class="read-more">Read the post &rarr;</span>
+        </a>
+        <a class="post-card" href="shrink-your-digital-footprint/">
+          <div class="pc-meta"><span class="tag">Guide</span><span>23 December 2026</span><span>2 min read</span></div>
+          <h2>How to shrink your digital footprint in a weekend</h2>
+          <p>You can&#x27;t delete everything. You can delete more than you think.</p>
+          <span class="read-more">Read the post &rarr;</span>
+        </a>
+        <a class="post-card" href="how-socialpause-is-built/">
+          <div class="pc-meta"><span class="tag">Behind the scenes</span><span>22 December 2026</span><span>2 min read</span></div>
+          <h2>How socialpause is built: static files, two services, zero trackers</h2>
+          <p>No framework, no analytics, no build step. Here is the whole stack, in plain words.</p>
+          <span class="read-more">Read the post &rarr;</span>
+        </a>
+        <a class="post-card" href="group-chats-leak-metadata/">
+          <div class="pc-meta"><span class="tag">Privacy</span><span>21 December 2026</span><span>1 min read</span></div>
+          <h2>Your group chat is leaking more than you think</h2>
+          <p>Adding people to a chat adds people who can see the shape of your life.</p>
+          <span class="read-more">Read the post &rarr;</span>
+        </a>
+      </div>
+    </div>
+  </main>
+</div>
+<footer id="site-footer" class="site-footer"></footer>
+<script>
+  // Shown only when the file is opened straight from disk (file://), where ES modules cannot load.
+  if (location.protocol === "file:") {
+    document.addEventListener("DOMContentLoaded", function () {
+      var n = document.createElement("div");
+      n.className = "notice danger file-notice";
+      n.innerHTML = "<strong>Opened as a file.</strong> This app needs http(s) — browsers block JavaScript modules on <code>file://</code>, so sign-in and the header cannot run. Deploy the folder to GitHub Pages, or serve it locally.";
+      document.body.insertBefore(n, document.body.firstChild);
+    });
+  }
+</script>
+<script type="module" src="../assets/js/shell.js"></script>
+</body>
+</html>

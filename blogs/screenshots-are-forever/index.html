@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Encryption doesn't stop a screenshot · socialpause</title>
+  <meta name="description" content="The lock protects the wire, not the screen. Here is how to think about it.">
+  <link rel="icon" type="image/png" href="../../assets/img/logo-mark.png">
+  <link rel="stylesheet" href="../../assets/css/styles.css">
+</head>
+<body data-page="blog" data-root="../../">
+<header id="site-header" class="site-header"></header>
+<div class="layout">
+  <aside id="site-sidebar" class="sidebar"></aside>
+  <main class="main">
+    <div class="page-narrow">
+      <a class="back-link" href="../">&larr; All posts</a>
+      <article class="article card">
+        <div class="post-top"><span class="tag">Privacy</span><span>25 December 2026</span><span>&middot;</span><span>2 min read</span></div>
+        <h1>Encryption doesn&#x27;t stop a screenshot</h1>
+
+<p class="lede">The lock protects the wire, not the screen. Here is how to think about it.</p>
+
+<h2>Where encryption ends</h2>
+<p>End-to-end encryption means the message is scrambled until it reaches the device it was meant for. Once it is decrypted and drawn on a screen, it is just text again — and text on a screen can be photographed.</p>
+<p>Some mobile apps block screenshots by asking the operating system to mark the window as secure. On Android that works, on some devices. On a laptop, in a browser, there is nothing equivalent. No web app can stop the print-screen key.</p>
+
+<h2>So why encrypt at all?</h2>
+<p>Because the threat is different. Encryption protects your message from the server, from a database leak, from an employee who should not be reading it, from anyone who gets hold of the database. Those are real risks with real consequences. A screenshot is a risk you take with a person you chose to talk to.</p>
+<p>Confusing the two is how people end up trusting the wrong things — an app that blocks screenshots but keeps plaintext on its servers is not private, it just looks strict.</p>
+
+<h2>How to think about it</h2>
+<ul>
+  <li><strong>Assume anything you send can be kept.</strong> Screenshot, photo of the screen, copy-paste — the recipient can do all three.</li>
+  <li><strong>24 hours is a server promise, not a recipient promise.</strong> What the other person did with your message is up to them.</li>
+  <li><strong>Send the sensitive detail another way.</strong> A one-time secret, a voice call, or in person.</li>
+  <li><strong>Think about who is on the other end.</strong> The app cannot make that decision for you.</li>
+</ul>
+
+<h2>The honest summary</h2>
+<p>socialpause stops the message from being stored in readable form on a server. It does not, and cannot, stop the person you sent it to from keeping a copy.</p>
+
+      </article>
+      <nav class="post-nav">
+        <a href="../key-backup-guide/"><span class="pn-label">&larr; Newer</span><span class="pn-title">Back up your encryption key before you need it</span></a>
+        <a href="../ten-minute-account-security-checklist/" style="text-align:right"><span class="pn-label">Older &rarr;</span><span class="pn-title">A ten-minute account security checklist</span></a>
+      </nav>
+    </div>
+  </main>
+</div>
+<footer id="site-footer" class="site-footer"></footer>
+<script>
+  // Shown only when the file is opened straight from disk (file://), where ES modules cannot load.
+  if (location.protocol === "file:") {
+    document.addEventListener("DOMContentLoaded", function () {
+      var n = document.createElement("div");
+      n.className = "notice danger file-notice";
+      n.innerHTML = "<strong>Opened as a file.</strong> This app needs http(s) — browsers block JavaScript modules on <code>file://</code>, so sign-in and the header cannot run. Deploy the folder to GitHub Pages, or serve it locally.";
+      document.body.insertBefore(n, document.body.firstChild);
+    });
+  }
+</script>
+<script type="module" src="../../assets/js/shell.js"></script>
+</body>
+</html>

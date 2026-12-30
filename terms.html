@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Terms of Service · socialpause</title>
+  <link rel="icon" type="image/png" href="assets/img/logo-mark.png">
+  <link rel="stylesheet" href="assets/css/styles.css">
+</head>
+<body data-page="terms">
+<header id="site-header" class="site-header"></header>
+<div class="layout">
+  <aside id="site-sidebar" class="sidebar"></aside>
+  <main class="main">
+    <div class="page-narrow legal">
+      <div class="page-head">
+        <h1>Terms of Service</h1>
+        <p>Last updated: 30 December 2026</p>
+      </div>
+
+      <div class="card">
+        <h2>1. Acceptance</h2>
+        <p>By creating an account you agree to these terms. If you do not agree, do not use the service.</p>
+
+        <h2>2. Eligibility</h2>
+        <p>You must be at least 13 years old and able to hold an account under the laws of your country. One account per person.</p>
+
+        <h2>3. Anti-abuse rules</h2>
+        <ul>
+          <li>No harassment, threats, hate speech or targeted abuse.</li>
+          <li>No impersonating another person or misrepresenting your identity.</li>
+          <li>No sharing illegal content, including content involving minors.</li>
+          <li>No spam, automated messaging or attempts to bypass the rate limits.</li>
+          <li>No scraping other users' profiles or attempting to break other users' encryption.</li>
+        </ul>
+        <p>Reports can be sent from the <a href="contact.html">contact page</a>. Accounts that break these rules can be removed without notice.</p>
+
+        <h2>4. Rate limiting</h2>
+        <p>Messages are limited to 200 words / 1,000 characters each and 10 messages per minute per account. A profanity filter blocks certain messages before they are encrypted. Server-side security rules enforce message size and ownership. Attempts to circumvent these limits may result in suspension.</p>
+
+        <h2>5. Ephemeral storage disclaimer</h2>
+        <p>Messages are designed to be deleted 24 hours after they are sent. Do not use socialpause as a record, a backup or a place to store anything you need later. Delivery is not guaranteed: a message can expire before it is read, and a lost private key means your history cannot be recovered.</p>
+
+        <h2>6. Your responsibilities</h2>
+        <ul>
+          <li>Keep your Google account secure.</li>
+          <li>Back up your encryption key if you want to read your chats on another device.</li>
+          <li>Clear your local cache on shared devices.</li>
+          <li>Remember that the person you message can screenshot what you send.</li>
+        </ul>
+
+        <h2>7. No warranty</h2>
+        <p>The service is provided "as is", without warranty of any kind. We do not guarantee availability, or that the service is free of errors or security flaws.</p>
+
+        <h2>8. Limitation of liability</h2>
+        <p>To the fullest extent permitted by law, the operator is not liable for indirect or consequential damages arising from your use of the service, including lost messages or lost data.</p>
+
+        <h2>9. Termination</h2>
+        <p>You may stop using the service and request account deletion at any time. We may suspend accounts that violate these terms.</p>
+
+        <h2>10. Changes</h2>
+        <p>These terms may be updated; the date above will change and material changes will be noted in the <a href="blogs/">blog</a>.</p>
+      </div>
+    </div>
+  </main>
+</div>
+<footer id="site-footer" class="site-footer"></footer>
+<script>
+  // Shown only when the file is opened straight from disk (file://), where ES modules cannot load.
+  if (location.protocol === "file:") {
+    document.addEventListener("DOMContentLoaded", function () {
+      var n = document.createElement("div");
+      n.className = "notice danger file-notice";
+      n.innerHTML = "<strong>Opened as a file.</strong> This app needs http(s) — browsers block JavaScript modules on <code>file://</code>, so sign-in and the header cannot run. Deploy the folder to GitHub Pages, or serve it locally.";
+      document.body.insertBefore(n, document.body.firstChild);
+    });
+  }
+</script>
+<script type="module" src="assets/js/shell.js"></script>
+</body>
+</html>

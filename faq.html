@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FAQ · socialpause</title>
+  <link rel="icon" type="image/png" href="assets/img/logo-mark.png">
+  <link rel="stylesheet" href="assets/css/styles.css">
+</head>
+<body data-page="faq">
+<header id="site-header" class="site-header"></header>
+<div class="layout">
+  <aside id="site-sidebar" class="sidebar"></aside>
+  <main class="main">
+    <div class="page-narrow">
+      <div class="page-head">
+        <h1>Frequently asked questions</h1>
+        <p>Short answers about expiry, encryption, avatars, location and limits.</p>
+      </div>
+
+      <details class="faq" open>
+        <summary>What does "24-hour TTL" actually mean?</summary>
+        <div class="faq-body">Every message is saved with an <code>expiresAt</code> timestamp set 24 hours ahead. Firestore's TTL policy watches that field and deletes the document once it passes, usually within a day of the expiry time. In the app, expired messages are also hidden immediately, and each bubble shows a countdown.</div>
+      </details>
+
+      <details class="faq">
+        <summary>Can the server read my messages?</summary>
+        <div class="faq-body">No. Encryption happens in your browser before the message is written to the database. The server only stores a ciphertext string and an IV. Your private key is stored in this browser's IndexedDB and is never uploaded.</div>
+      </details>
+
+      <details class="faq">
+        <summary>Why can't I upload my own avatar?</summary>
+        <div class="faq-body">Preset avatars only. Allowing uploads would mean storing and serving arbitrary files, which adds a moderation problem and an attack surface this app does not want. There are 12 presets; you can change yours any time from your profile.</div>
+      </details>
+
+      <details class="faq">
+        <summary>How do nearby suggestions work, and do you store my IP?</summary>
+        <div class="faq-body">The app asks a free IP lookup service for your approximate city, region and country, and saves only those three fields on your profile. Your raw IP address is never written to the database. Nearby suggestions simply list other users in the same region or city.</div>
+      </details>
+
+      <details class="faq">
+        <summary>Why is there no online or last-seen status?</summary>
+        <div class="faq-body">A last-seen bar is a constant leak of when you are awake and at your phone. socialpause shows only a live "typing…" indicator while someone is actively writing, which disappears a few seconds after they stop.</div>
+      </details>
+
+      <details class="faq">
+        <summary>What are the rate limits?</summary>
+        <div class="faq-body">Each message can hold at most 200 words or 1,000 characters, and you can send up to 10 messages per minute. The composer shows your remaining allowance and a countdown when you hit the limit. A profanity filter runs before encryption and blocks the message locally.</div>
+      </details>
+
+      <details class="faq">
+        <summary>I signed in on a new device and my old messages won't decrypt. Why?</summary>
+        <div class="faq-body">Your private key lives on the device that created it. Use Settings → Restore key with a backup file from the original device. Without a backup, a new browser generates a fresh key pair and can only read messages sent after that point.</div>
+      </details>
+
+      <details class="faq">
+        <summary>Can I delete my account?</summary>
+        <div class="faq-body">Yes — send an account deletion request from the contact page. Your profile and friend entries are removed, your messages expire on their own within 24 hours, and you can clear the local cache yourself from Settings.</div>
+      </details>
+    </div>
+  </main>
+</div>
+<footer id="site-footer" class="site-footer"></footer>
+<script>
+  // Shown only when the file is opened straight from disk (file://), where ES modules cannot load.
+  if (location.protocol === "file:") {
+    document.addEventListener("DOMContentLoaded", function () {
+      var n = document.createElement("div");
+      n.className = "notice danger file-notice";
+      n.innerHTML = "<strong>Opened as a file.</strong> This app needs http(s) — browsers block JavaScript modules on <code>file://</code>, so sign-in and the header cannot run. Deploy the folder to GitHub Pages, or serve it locally.";
+      document.body.insertBefore(n, document.body.firstChild);
+    });
+  }
+</script>
+<script type="module" src="assets/js/shell.js"></script>
+</body>
+</html>

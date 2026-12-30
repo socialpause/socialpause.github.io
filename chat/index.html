@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chat · socialpause</title>
+  <link rel="icon" type="image/png" href="../assets/img/logo-mark.png">
+  <link rel="stylesheet" href="../assets/css/styles.css">
+</head>
+<body data-page="chat" data-root="../">
+<header id="site-header" class="site-header"></header>
+<div class="layout">
+  <aside id="site-sidebar" class="sidebar"></aside>
+  <main class="main">
+
+    <div id="chat-gate" class="empty-state hidden">
+      <h2>Sign in to chat</h2>
+      <p>Encrypted messaging needs your account and your local key pair.</p>
+      <a class="btn btn-primary" href="../index.html">Go to sign in</a>
+    </div>
+
+    <div id="chat-layout" class="chat-layout hidden">
+      <div class="chat-people">
+        <div class="card">
+          <div class="chat-people-head">
+            <input type="search" id="people-search" placeholder="Filter friends" autocomplete="off" aria-label="Filter friends">
+          </div>
+          <div class="chat-people-list" id="people-list"></div>
+        </div>
+      </div>
+
+      <div class="chat-window">
+        <div class="chat-head" id="chat-head">
+          <div class="ch-name muted">Pick someone to chat with</div>
+        </div>
+        <div class="chat-body" id="chat-body">
+          <div class="msg-empty">Select a friend from the left, or open someone's profile and press <strong>Message</strong>. Everything you send here is encrypted in your browser and deletes itself after 24 hours.</div>
+        </div>
+        <div class="chat-composer" id="chat-composer" hidden>
+          <div class="composer-row">
+            <textarea id="msg-input" rows="1" placeholder="Write an encrypted message…" maxlength="1200"></textarea>
+            <button class="btn btn-primary" id="send-btn" type="button">Send</button>
+          </div>
+          <div class="composer-meta">
+            <span id="counter">0 / 1000 characters · 0 / 200 words</span>
+            <span id="rate-status"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+<footer id="site-footer" class="site-footer"></footer>
+<script>
+  // Shown only when the file is opened straight from disk (file://), where ES modules cannot load.
+  if (location.protocol === "file:") {
+    document.addEventListener("DOMContentLoaded", function () {
+      var n = document.createElement("div");
+      n.className = "notice danger file-notice";
+      n.innerHTML = "<strong>Opened as a file.</strong> This app needs http(s) — browsers block JavaScript modules on <code>file://</code>, so sign-in and the header cannot run. Deploy the folder to GitHub Pages, or serve it locally.";
+      document.body.insertBefore(n, document.body.firstChild);
+    });
+  }
+</script>
+<script type="module" src="../assets/js/shell.js"></script>
+<script type="module" src="../assets/js/page-chat.js"></script>
+</body>
+</html>

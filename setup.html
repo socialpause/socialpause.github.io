@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Set up your profile · socialpause</title>
+  <link rel="icon" type="image/png" href="assets/img/logo-mark.png">
+  <link rel="stylesheet" href="assets/css/styles.css">
+</head>
+<body data-page="setup">
+<header id="site-header" class="site-header"></header>
+<div class="layout">
+  <aside id="site-sidebar" class="sidebar"></aside>
+  <main class="main">
+    <div class="page-narrow">
+      <div class="page-head">
+        <h1>Set up your profile</h1>
+        <p>This is what other people see. You can change it later from your profile page.</p>
+      </div>
+
+      <form id="setup-form" class="card" novalidate>
+        <div class="field">
+          <label for="username">Username</label>
+          <input type="text" id="username" name="username" placeholder="your_handle" maxlength="20" autocomplete="off" required>
+          <div class="hint">3–20 characters. Letters, numbers and underscores only. This becomes your @handle.</div>
+        </div>
+
+        <div class="field">
+          <label for="displayName">Display name</label>
+          <input type="text" id="displayName" name="displayName" placeholder="Your name" maxlength="30" required>
+          <div class="hint"><span id="dn-count">0</span>/30</div>
+        </div>
+
+        <div class="field">
+          <label for="bio">Bio</label>
+          <textarea id="bio" name="bio" rows="3" maxlength="150" placeholder="A line about you (optional)"></textarea>
+          <div class="hint"><span id="bio-count">0</span>/150</div>
+        </div>
+
+        <div class="field">
+          <label>Pick an avatar</label>
+          <div class="avatar-picker" id="avatar-picker"></div>
+          <div class="hint">Preset avatars only — no image uploads.</div>
+        </div>
+
+        <p class="err hidden" id="setup-error"></p>
+
+        <button class="btn btn-primary btn-block" id="setup-submit" type="submit">Create my profile</button>
+        <p class="hint" style="margin-top:10px">We also generate your encryption key pair now. The private key stays in this browser.</p>
+      </form>
+    </div>
+  </main>
+</div>
+<footer id="site-footer" class="site-footer"></footer>
+<script>
+  // Shown only when the file is opened straight from disk (file://), where ES modules cannot load.
+  if (location.protocol === "file:") {
+    document.addEventListener("DOMContentLoaded", function () {
+      var n = document.createElement("div");
+      n.className = "notice danger file-notice";
+      n.innerHTML = "<strong>Opened as a file.</strong> This app needs http(s) — browsers block JavaScript modules on <code>file://</code>, so sign-in and the header cannot run. Deploy the folder to GitHub Pages, or serve it locally.";
+      document.body.insertBefore(n, document.body.firstChild);
+    });
+  }
+</script>
+<script type="module" src="assets/js/shell.js"></script>
+<script type="module" src="assets/js/page-setup.js"></script>
+</body>
+</html>

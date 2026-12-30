@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Settings · socialpause</title>
+  <link rel="icon" type="image/png" href="assets/img/logo-mark.png">
+  <link rel="stylesheet" href="assets/css/styles.css">
+</head>
+<body data-page="settings">
+<header id="site-header" class="site-header"></header>
+<div class="layout">
+  <aside id="site-sidebar" class="sidebar"></aside>
+  <main class="main">
+    <div class="page-narrow">
+      <div class="page-head">
+        <h1>Settings</h1>
+        <p>Local data, encryption keys and account controls.</p>
+      </div>
+
+      <div id="settings-gate" class="empty-state hidden">
+        <h2>Sign in to open settings</h2>
+        <p>Your cache and encryption keys belong to your account.</p>
+        <a class="btn btn-primary" href="index.html">Go to sign in</a>
+      </div>
+
+      <div id="settings-body" class="hidden">
+        <div class="card">
+          <h2>Appearance</h2>
+          <div class="settings-row">
+            <div>
+              <div class="sr-label">Theme</div>
+              <div class="sr-desc">Light or dark interface. Saved on this device.</div>
+            </div>
+            <button class="btn btn-sm" id="theme-btn" type="button">Toggle theme</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Local cache</h2>
+          <p class="muted small">Decrypted messages are stored in this browser's IndexedDB so your history loads instantly. Nothing here is shared with the server.</p>
+          <div class="settings-row">
+            <div>
+              <div class="sr-label">Cached messages</div>
+              <div class="sr-desc"><span id="cache-count">0</span> messages stored on this device</div>
+            </div>
+            <button class="btn btn-sm" id="export-cache" type="button">Export JSON</button>
+          </div>
+          <div class="settings-row">
+            <div>
+              <div class="sr-label">Clear cache</div>
+              <div class="sr-desc">Deletes the local copy only. Messages still on the server until they expire.</div>
+            </div>
+            <button class="btn btn-sm btn-danger" id="clear-cache" type="button">Clear cache</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Encryption key backup</h2>
+          <p class="muted small">Your private key never leaves this device. Back it up as a file so you can read your chats on another browser. Anyone with the file can read your messages — keep it safe.</p>
+          <div class="settings-row">
+            <div>
+              <div class="sr-label">Back up key</div>
+              <div class="sr-desc">Downloads your private key as a JSON file</div>
+            </div>
+            <button class="btn btn-sm" id="backup-key" type="button">Download backup</button>
+          </div>
+          <div class="settings-row">
+            <div>
+              <div class="sr-label">Restore key</div>
+              <div class="sr-desc">Load a backup file onto this browser</div>
+            </div>
+            <div>
+              <input type="file" id="restore-key" accept="application/json" class="hidden">
+              <button class="btn btn-sm" id="restore-btn" type="button">Choose file</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Account</h2>
+          <div class="settings-row">
+            <div>
+              <div class="sr-label">Delete account</div>
+              <div class="sr-desc">Send a deletion request from the contact page.</div>
+            </div>
+            <a class="btn btn-sm" href="contact.html?type=deletion">Request deletion</a>
+          </div>
+          <div class="settings-row">
+            <div>
+              <div class="sr-label">Log out</div>
+              <div class="sr-desc">Sign out of this browser — you will have to confirm it</div>
+            </div>
+            <button class="btn btn-sm btn-danger" id="logout" type="button">Log out</button>
+          </div>
+        </div>
+
+        <div class="modal hidden" id="logout-modal" role="dialog" aria-modal="true" aria-labelledby="logout-title">
+          <div class="modal-card">
+            <h2 id="logout-title">Log out?</h2>
+            <p class="muted small">Your chats stay until they expire, but you will have to sign in with Google again. Type your username to confirm.</p>
+            <input type="text" id="logout-username" placeholder="your_username" autocomplete="off" spellcheck="false" aria-label="Type your username to confirm">
+            <p class="err hidden" id="logout-error"></p>
+            <div class="modal-actions">
+              <button class="btn" id="logout-cancel" type="button">Cancel</button>
+              <button class="btn btn-danger" id="logout-confirm" type="button" disabled>Log out</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+<footer id="site-footer" class="site-footer"></footer>
+<script>
+  // Shown only when the file is opened straight from disk (file://), where ES modules cannot load.
+  if (location.protocol === "file:") {
+    document.addEventListener("DOMContentLoaded", function () {
+      var n = document.createElement("div");
+      n.className = "notice danger file-notice";
+      n.innerHTML = "<strong>Opened as a file.</strong> This app needs http(s) — browsers block JavaScript modules on <code>file://</code>, so sign-in and the header cannot run. Deploy the folder to GitHub Pages, or serve it locally.";
+      document.body.insertBefore(n, document.body.firstChild);
+    });
+  }
+</script>
+<script type="module" src="assets/js/shell.js"></script>
+<script type="module" src="assets/js/page-settings.js"></script>
+</body>
+</html>
