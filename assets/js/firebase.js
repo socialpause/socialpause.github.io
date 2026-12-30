@@ -238,7 +238,7 @@ export async function saveLocalPrivateKey(uid, privateJwk) {
   return metaSet("privkey:" + uid, privateJwk);
 }
 
-// --- friends ---------------------------------------------------------------
+// --- friends: requests first, then friends --------------------------------
 export async function getFriends(uid) {
   const snap = await fs.getDocs(fs.collection("users", uid, "friends"));
   return snap.docs.map((d) => d.id);
@@ -249,12 +249,58 @@ export async function isFriend(uid, otherUid) {
   return snap.exists();
 }
 
-export async function addFriend(uid, otherUid) {
-  await fs.setDoc(fs.doc("users", uid, "friends", otherUid), { createdAt: fs.serverTimestamp() });
+/** Send a friend request. It lands in the other person's inbox, not in their friend list. */
+export async function sendFriendRequest(fromUid, toUid) {
+  await fs.setDoc(fs.doc("users", toUid, "requests", fromUid), {
+    from: fromUid,
+    createdAt: fs.serverTimestamp()
+  });
 }
 
+export async function getIncomingRequests(uid) {
+  const snap = await fs.getDocs(fs.collection("users", uid, "requests"));
+  return snap.docs.map((d) => ({ from: d.id, ...d.data() }));
+}
+
+/** Has this user already sent a request to the other person? */
+export async function hasSentRequest(uid, toUid) {
+  const snap = await fs.getDoc(fs.doc("users", toUid, "requests", uid));
+  return snap.exists();
+}
+
+export async function cancelFriendRequest(uid, toUid) {
+  await fs.deleteDoc(fs.doc("users", toUid, "requests", uid));
+}
+
+/** Accept: both people become friends, and the request disappears. */
+export async function acceptFriendRequest(uid, fromUid) {
+  await fs.setDoc(fs.doc("users", uid, "friends", fromUid), { createdAt: fs.serverTimestamp() });
+  await fs.setDoc(fs.doc("users", fromUid, "friends", uid), { createdAt: fs.serverTimestamp() });
+  await fs.deleteDoc(fs.doc("users", uid, "requests", fromUid));
+}
+
+export async function declineFriendRequest(uid, fromUid) {
+  await fs.deleteDoc(fs.doc("users", uid, "requests", fromUid));
+}
+
+/** Remove a friend from both sides. */
 export async function removeFriend(uid, otherUid) {
   await fs.deleteDoc(fs.doc("users", uid, "friends", otherUid));
+  await fs.deleteDoc(fs.doc("users", otherUid, "friends", uid)).catch(() => {});
+}
+
+/** Look a user up by @username. Returns the profile or null. */
+export async function findUserByUsername(username) {
+  const handle = String(username || "").replace(/^@/, "").toLowerCase();
+  if (!handle) return null;
+  const snap = await fs.getDocs(fs.query(
+    fs.collection("users"),
+    fs.where("username", "==", handle),
+    fs.limit(1)
+  ));
+  if (snap.empty) return null;
+  const d = snap.docs[0];
+  return { uid: d.id, ...d.data() };
 }
 
 // --- user search -----------------------------------------------------------
@@ -271,42 +317,4 @@ export async function searchUsers(term) {
   });
   out.sort((a, b) => (a.username || "").localeCompare(b.username || ""));
   return out.slice(0, 20);
-}
-
-// --- coarse location for nearby suggestions --------------------------------
-export async function saveCoarseLocation(uid, profile) {
-  if (profile && profile.location && profile.location.city) return profile.location;
-  try {
-    const res = await fetch(APP_CONFIG.ipLookupUrl, { headers: { Accept: "application/json" } });
-    if (!res.ok) return null;
-    const data = await res.json();
-    const location = {
-      city: data.city || "",
-      region: data.region || "",
-      country: data.country_name || "",
-      updatedAt: Date.now()
-    };
-    await fs.updateDoc(fs.doc("users", uid), { location });
-    if (profile) profile.location = location;
-    return location;
-  } catch (e) {
-    console.warn("Location lookup failed:", e);
-    return null;
-  }
-}
-
-export async function nearbyUsers(uid, location) {
-  if (!location || !location.region) return [];
-  const snap = await fs.getDocs(fs.query(fs.collection("users"), fs.limit(300)));
-  const out = [];
-  snap.forEach((d) => {
-    if (d.id === uid) return;
-    const u = { uid: d.id, ...d.data() };
-    const loc = u.location || {};
-    if (loc.country && loc.country === location.country &&
-        (loc.region === location.region || loc.city === location.city)) {
-      out.push(u);
-    }
-  });
-  return out.slice(0, 12);
 }

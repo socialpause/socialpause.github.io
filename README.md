@@ -378,3 +378,45 @@ Only needed if you later put a custom domain in front of the GitHub Pages site. 
 | Google Search Console | indexing | verification tag only |
 
 There is no other API, no backend of ours, no analytics and no fonts to load.
+
+## No billing? Skip the TTL policy
+
+A Firestore TTL policy needs billing enabled. On the free (Spark) plan the app still expires
+messages on its own:
+
+- The chat page hides any message whose `expiresAt` has passed (it always did).
+- It now also **deletes** it — `chats/{chatId}/messages/{id}` is removed as soon as the chat is
+  opened, and the rules allow that: `allow delete: if isParticipant() && (senderId == uid ||
+  expiresAt < request.time)`.
+
+So expired messages are removed the next time either person opens that chat. The catch: if
+nobody ever opens an old chat, its expired messages stay in the database (they are hidden in the
+UI, but they still count as storage). If you ever enable billing, create the TTL policy as
+described above and it will clean those up automatically.
+
+## Friends, requests and chess
+
+- **Friend requests.** Press *Send friend request* on a profile. It lands in the other person's
+  `users/{uid}/requests/{fromUid}` and shows up in their sidebar under **Requests**, with
+  Accept / Decline. Accepting writes both sides of `users/{a}/friends/{b}`. Only friends can
+  message — the chat composer stays hidden until the request is accepted.
+- **No location.** The old "nearby people" feature and the IP lookup are gone: no city, region
+  or IP is read or stored.
+- **Search.** `search.html` (sidebar → *Search people*) is the only user search.
+- **Chess.** `chess/` — one game per pair of friends, stored in `games/{uidA_uidB}` with the
+  current FEN and move list. Legal moves come from chess.js (MIT, vendored at
+  `assets/vendor/chess.js`). Open it from the **♞ Chess** button in a chat header or from the
+  sidebar. The board state is not encrypted — it holds no message text — but only the two
+  players can read it.
+- **Admin link.** The footer links to the admin profile; the account is
+  `APP_CONFIG.authorUsername` (`mohak`) in `config.js`.
+
+### Firestore rules to re-publish
+
+The rules file changed for requests and chess — paste `firestore.rules` into the console again:
+
+```
+match /users/{uid}/requests/{fromUid}   — sender creates, owner reads/accepts/declines
+match /users/{uid}/friends/{friendUid}  — created on accept by either side
+match /games/{gameId}                   — read/write for the two players in the id
+```

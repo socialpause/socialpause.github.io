@@ -51,8 +51,8 @@ async function boot() {
   const st = await authReady();
   if (!st.ready) return;
 
-  if (!st.user) { location.href = "index.html"; return; }
-  if (st.profile) { location.href = "index.html"; return; }
+  if (!st.user) { location.replace("index.html"); return; }
+  if (st.profile) { location.replace("chat/"); return; }
 
   $("setup-form").addEventListener("submit", async (e) => {
     e.preventDefault();

@@ -6,7 +6,8 @@
 import { APP_CONFIG, isConfigured } from "./config.js";
 import {
   initFirebase, fb, waitAuth, onAuthChange, signOutUser,
-  getMyProfile, searchUsers, getFriends, nearbyUsers, saveCoarseLocation
+  getMyProfile, getFriends, getIncomingRequests,
+  acceptFriendRequest, declineFriendRequest, findUserByUsername
 } from "./firebase.js";
 
 export const state = { user: null, profile: null, ready: false };
@@ -95,6 +96,7 @@ const ICON = {
   chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 01-8 8H7l-4 3V12a8 8 0 018-8h2a8 8 0 018 8z"/></svg>',
   user: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg>',
   gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>',
+  chess: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6l-1 4h-4L9 3z"/><path d="M8 7h8l-1 5H9L8 7z"/><path d="M9 12h6l1 5H8l1-5z"/><path d="M7 17h10v4H7z"/></svg>',
 };
 
 function headerHtml() {
@@ -102,11 +104,6 @@ function headerHtml() {
   return `
     <button class="btn btn-icon sidebar-toggle" id="sidebar-toggle" aria-label="Toggle menu">${ICON.menu}</button>
     <a class="brand" href="${ROOT}index.html">${ICON.logo}<span>${esc(APP_CONFIG.appName)}</span></a>
-    <div class="header-search">
-      <span class="search-icon">${ICON.search}</span>
-      <input type="search" id="user-search" placeholder="Search @username or name" autocomplete="off" aria-label="Search users">
-      <div class="search-results" id="search-results" hidden></div>
-    </div>
     <div class="header-actions">
       <button class="btn btn-icon" id="theme-toggle" aria-label="Toggle theme">${document.documentElement.getAttribute("data-theme") === "dark" ? ICON.sun : ICON.moon}</button>
       ${p ? `
@@ -129,16 +126,18 @@ function sidebarHtml() {
   const links = [
     { page: "home", href: `${ROOT}index.html`, label: "Home", icon: ICON.home },
     { page: "chat", href: `${ROOT}chat/`, label: "Chat", icon: ICON.chat },
+    { page: "search", href: `${ROOT}search.html`, label: "Search people", icon: ICON.search },
+    { page: "chess", href: `${ROOT}chess/`, label: "Chess", icon: ICON.chess },
     { page: "profile", href: `${ROOT}profile.html`, label: "Profile", icon: ICON.user },
     { page: "settings", href: `${ROOT}settings.html`, label: "Settings", icon: ICON.gear }
   ];
   const nav = links.map((l) => `<a class="side-link${l.page === PAGE ? " active" : ""}" href="${l.href}">${l.icon}${l.label}</a>`).join("");
 
-  const pinned = APP_CONFIG.authorUid
+  const pinned = (APP_CONFIG.authorUid || APP_CONFIG.authorUsername)
     ? `<div class="side-title">Pinned</div>
-       <a class="side-person" href="${ROOT}chat/?u=${encodeURIComponent(APP_CONFIG.authorUid)}">
+       <a class="side-person" id="pinned-author" href="${ROOT}profile.html">
          <img class="avatar avatar-28" src="${avatarUrl("avatar-9")}" alt="">
-         <span class="sp-text"><span class="sp-name">Message the Author</span><span class="sp-sub">Pinned chat</span></span>
+         <span class="sp-text"><span class="sp-name">Message the Author</span><span class="sp-sub">@${esc(APP_CONFIG.authorUsername || "")}</span></span>
        </a>`
     : "";
 
@@ -146,10 +145,10 @@ function sidebarHtml() {
     <div class="side-title">Navigate</div>
     ${nav}
     ${pinned}
+    <div class="side-title">Requests</div>
+    <div id="side-requests"><div class="side-empty">Sign in to see friend requests.</div></div>
     <div class="side-title">Friends</div>
-    <div id="side-friends"><div class="side-empty">Sign in to see friends.</div></div>
-    <div class="side-title">Nearby</div>
-    <div id="side-nearby"><div class="side-empty">Sign in to see nearby people.</div></div>`;
+    <div id="side-friends"><div class="side-empty">Sign in to see friends.</div></div>`;
 }
 
 function footerHtml() {
@@ -162,6 +161,7 @@ function footerHtml() {
         <a href="${ROOT}terms.html">Terms</a>
         <a href="${ROOT}privacy.html">Privacy</a>
         <a href="${ROOT}contact.html">Contact</a>
+        <a id="admin-link" href="${ROOT}profile.html" title="Admin profile">Admin · @${esc(APP_CONFIG.authorUsername || "mohak")}</a>
       </nav>
       <div class="footer-meta">
         <span>&copy; ${new Date().getFullYear()} ${esc(APP_CONFIG.appName)}</span>
@@ -218,15 +218,6 @@ function wireHeader() {
     onScroll();
   }
 
-  // "/" jumps to the user search, Esc leaves it
-  document.addEventListener("keydown", (e) => {
-    const input = document.getElementById("user-search");
-    if (!input) return;
-    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
-    if (e.key === "/" && !typing) { e.preventDefault(); input.focus(); input.select(); }
-    if (e.key === "Escape" && document.activeElement === input) input.blur();
-  });
-
   const toggle = document.getElementById("sidebar-toggle");
   if (toggle) toggle.addEventListener("click", () => document.body.classList.toggle("sidebar-open"));
 
@@ -243,52 +234,54 @@ function wireHeader() {
     menuBtn.addEventListener("click", (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; });
     document.addEventListener("click", () => { menu.hidden = true; });
   }
-  wireSearch();
-}
-
-function wireSearch() {
-  const input = document.getElementById("user-search");
-  const box = document.getElementById("search-results");
-  if (!input || !box) return;
-  let timer = null;
-
-  const render = (rows, term) => {
-    if (!term) { box.hidden = true; return; }
-    if (!rows.length) { box.innerHTML = `<div class="sr-empty">No users match "${esc(term)}".</div>`; box.hidden = false; return; }
-    box.innerHTML = rows.map((u) => `
-      <a href="${ROOT}profile.html?u=${encodeURIComponent(u.uid)}">
-        <img class="avatar avatar-28" src="${avatarUrl(u.avatar)}" alt="">
-        <span><span class="sr-name">${esc(u.displayName)}</span><br><span class="muted small">@${esc(u.username)}</span></span>
-      </a>`).join("");
-    box.hidden = false;
-  };
-
-  input.addEventListener("input", () => {
-    const term = input.value.trim();
-    clearTimeout(timer);
-    if (!term) { box.hidden = true; return; }
-    timer = setTimeout(async () => {
-      if (!state.user) { box.innerHTML = '<div class="sr-empty">Sign in to search users.</div>'; box.hidden = false; return; }
-      try { render(await searchUsers(term), term); }
-      catch (e) { box.innerHTML = '<div class="sr-empty">Search failed.</div>'; box.hidden = false; }
-    }, 220);
-  });
-
-  input.addEventListener("focus", () => { if (input.value.trim()) box.hidden = false; });
-  document.addEventListener("click", (e) => { if (!box.contains(e.target) && e.target !== input) box.hidden = true; });
 }
 
 async function renderSidebarLists() {
   const friendsBox = document.getElementById("side-friends");
-  const nearbyBox = document.getElementById("side-nearby");
+  const requestsBox = document.getElementById("side-requests");
   if (!friendsBox || !state.user) return;
 
+  // --- incoming friend requests ---
+  try {
+    const reqs = await getIncomingRequests(state.user.uid);
+    if (!reqs.length) {
+      requestsBox.innerHTML = '<div class="side-empty">No pending requests.</div>';
+    } else {
+      const profiles = await Promise.all(reqs.map((r) => getMyProfile(r.from).catch(() => null)));
+      requestsBox.innerHTML = profiles.filter(Boolean).map((u) => `
+        <div class="side-request" data-uid="${esc(u.uid)}">
+          <a class="side-person" href="${ROOT}profile.html?u=${encodeURIComponent(u.uid)}">
+            <img class="avatar avatar-28" src="${avatarUrl(u.avatar)}" alt="">
+            <span class="sp-text"><span class="sp-name">${esc(u.displayName)}</span><span class="sp-sub">@${esc(u.username)}</span></span>
+          </a>
+          <div class="side-request-actions">
+            <button class="btn btn-sm btn-primary" data-accept="${esc(u.uid)}" type="button">Accept</button>
+            <button class="btn btn-sm" data-decline="${esc(u.uid)}" type="button">Decline</button>
+          </div>
+        </div>`).join("");
+
+      requestsBox.querySelectorAll("[data-accept]").forEach((b) => b.addEventListener("click", async () => {
+        b.disabled = true;
+        try { await acceptFriendRequest(state.user.uid, b.dataset.accept); toast("Friend added."); renderSidebarLists(); }
+        catch (e) { toast("Could not accept: " + (e.code || e.message)); b.disabled = false; }
+      }));
+      requestsBox.querySelectorAll("[data-decline]").forEach((b) => b.addEventListener("click", async () => {
+        b.disabled = true;
+        try { await declineFriendRequest(state.user.uid, b.dataset.decline); renderSidebarLists(); }
+        catch (e) { toast("Could not decline: " + (e.code || e.message)); b.disabled = false; }
+      }));
+    }
+  } catch (e) {
+    requestsBox.innerHTML = '<div class="side-empty">Could not load requests.</div>';
+  }
+
+  // --- friends ---
   try {
     const ids = await getFriends(state.user.uid);
     if (!ids.length) {
-      friendsBox.innerHTML = '<div class="side-empty">No friends yet. Open a profile and add one.</div>';
+      friendsBox.innerHTML = '<div class="side-empty">No friends yet. Find someone from Search people.</div>';
     } else {
-      const profiles = await Promise.all(ids.slice(0, 6).map((id) => getMyProfile(id).catch(() => null)));
+      const profiles = await Promise.all(ids.slice(0, 8).map((id) => getMyProfile(id).catch(() => null)));
       friendsBox.innerHTML = profiles.filter(Boolean).map((u) => `
         <a class="side-person" href="${ROOT}chat/?u=${encodeURIComponent(u.uid)}">
           <img class="avatar avatar-28" src="${avatarUrl(u.avatar)}" alt="">
@@ -298,24 +291,26 @@ async function renderSidebarLists() {
   } catch (e) {
     friendsBox.innerHTML = '<div class="side-empty">Could not load friends.</div>';
   }
-
-  try {
-    const loc = await saveCoarseLocation(state.user.uid, state.profile);
-    const near = await nearbyUsers(state.user.uid, loc);
-    nearbyBox.innerHTML = near.length
-      ? near.slice(0, 5).map((u) => `
-          <a class="side-person" href="${ROOT}profile.html?u=${encodeURIComponent(u.uid)}">
-            <img class="avatar avatar-28" src="${avatarUrl(u.avatar)}" alt="">
-            <span class="sp-text"><span class="sp-name">${esc(u.displayName)}</span><span class="sp-sub">${esc(u.location?.city || u.location?.region || "")}</span></span>
-          </a>`).join("")
-      : '<div class="side-empty">No one nearby yet.</div>';
-  } catch (e) {
-    nearbyBox.innerHTML = '<div class="side-empty">Nearby suggestions unavailable.</div>';
-  }
 }
 
 let resolveReady;
 const readyPromise = new Promise((r) => { resolveReady = r; });
+
+/** Find the admin account (config.authorUid, or look up @authorUsername) and link to it. */
+async function resolveAdmin() {
+  let uid = APP_CONFIG.authorUid || "";
+  if (!uid && APP_CONFIG.authorUsername && state.user) {
+    const u = await findUserByUsername(APP_CONFIG.authorUsername).catch(() => null);
+    if (u) uid = u.uid;
+  }
+  if (uid) {
+    const admin = document.getElementById("admin-link");
+    if (admin) admin.href = `${ROOT}profile.html?u=${encodeURIComponent(uid)}`;
+    const pinned = document.getElementById("pinned-author");
+    if (pinned) pinned.href = `${ROOT}chat/?u=${encodeURIComponent(uid)}`;
+  }
+  return uid;
+}
 export function authReady() { return readyPromise; }
 
 async function boot() {
@@ -367,11 +362,12 @@ async function boot() {
   initMotion();
   state.ready = true;
   resolveReady(state);
+  resolveAdmin();
   if (state.user) {
     const sideFriends = document.getElementById("side-friends");
-    const sideNearby = document.getElementById("side-nearby");
+    const sideRequests = document.getElementById("side-requests");
     if (sideFriends) sideFriends.innerHTML = skeleton(2);
-    if (sideNearby) sideNearby.innerHTML = skeleton(2);
+    if (sideRequests) sideRequests.innerHTML = skeleton(1);
     renderSidebarLists();
   }
 

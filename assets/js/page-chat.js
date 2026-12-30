@@ -2,7 +2,8 @@
 
 import { state, authReady, esc, avatarUrl, toast, ROOT } from "./shell.js";
 import {
-  fs, getMyProfile, getFriends, getLocalPrivateKey, ensureIdentity
+  fs, getMyProfile, getFriends, getLocalPrivateKey, ensureIdentity,
+  isFriend, sendFriendRequest, hasSentRequest
 } from "./firebase.js";
 import { deriveSharedKey, encryptText, decryptText, chatIdFor } from "./crypto.js";
 import { idbPut, idbGet } from "./idb.js";
@@ -140,6 +141,7 @@ function personLink(u, sub, active) {
 
 // ---------- rendering ------------------------------------------------------
 const seenMsgIds = new Set();
+const purgeTried = new Set();
 
 function renderMessages() {
   const body = $("chat-body");
@@ -158,25 +160,38 @@ function renderMessages() {
     if (day !== lastDay) { divider = `<div class="chat-day">${dayLabel(m.createdAt)}</div>`; lastDay = day; }
 
     return `${divider}<div class="msg ${mine ? "mine" : ""} ${fresh ? "msg-new" : ""}" data-exp="${m.expiresAt || 0}">
-      ${esc(m.text)}
-      <span class="msg-meta">${timeLabel(m.createdAt)} · <span class="msg-exp">${expiryLabel(m.expiresAt)}</span></span>
+      <span class="msg-text">${esc(m.text)}</span>
+      <span class="msg-meta">${timeLabel(m.createdAt)}</span>
     </div>`;
   }).join("");
   body.scrollTo({ top: body.scrollHeight, behavior: "smooth" });
 }
 
 function tickExpiry() {
-  document.querySelectorAll(".msg[data-exp]").forEach((el) => {
-    const exp = Number(el.dataset.exp);
-    const span = el.querySelector(".msg-exp");
-    if (span && exp) span.textContent = expiryLabel(exp);
-  });
   updateRateStatus();
+}
+
+function showKeyWarning() {
+  const win = document.querySelector(".chat-window");
+  if (!win || document.getElementById("key-warning")) return;
+  const n = document.createElement("div");
+  n.id = "key-warning";
+  n.className = "notice warn key-warning";
+  n.innerHTML = 'This browser does not have your private key, so it cannot read your messages. ' +
+    '<a href="' + ROOT + 'settings.html">Restore your key backup</a> in Settings — do not create a new one, ' +
+    'that would make the old messages unreadable for good.';
+  win.prepend(n);
 }
 
 // ---------- conversation ---------------------------------------------------
 async function openChat(uid) {
   if (!uid || uid === myUid()) return;
+  if (!myPrivateJwk) {
+    $("chat-head").innerHTML = `<div class="ch-name muted">No key on this device</div>`;
+    $("chat-body").innerHTML = `<div class="msg-empty">Restore your key backup from Settings, then reopen this chat.</div>`;
+    $("chat-composer").hidden = true;
+    return;
+  }
 
   if (unsubMessages) { unsubMessages(); unsubMessages = null; }
   if (unsubTyping) { unsubTyping(); unsubTyping = null; }
@@ -197,6 +212,7 @@ async function openChat(uid) {
 
   chatId = chatIdFor(myUid(), uid);
   seenMsgIds.clear();
+  purgeTried.clear();
   $("chat-head").innerHTML = `
     <img class="avatar avatar-36" src="${avatarUrl(peer.avatar)}" alt="">
     <div>
@@ -204,8 +220,30 @@ async function openChat(uid) {
       <div class="ch-sub" id="ch-sub">@${esc(peer.username)}</div>
     </div>
     <div class="ch-actions">
+      <a class="btn btn-sm" href="${ROOT}chess/?u=${encodeURIComponent(peer.uid)}" title="Play chess with ${esc(peer.displayName)}">&#9822; Chess</a>
       <a class="btn btn-sm" href="${ROOT}profile.html?u=${encodeURIComponent(peer.uid)}">Profile</a>
     </div>`;
+
+  // Only friends can message. If they are not a friend yet, offer to send a request.
+  const friends = await isFriend(myUid(), uid).catch(() => true);
+  if (!friends) {
+    $("chat-composer").hidden = true;
+    const sent = await hasSentRequest(myUid(), uid).catch(() => false);
+    $("chat-body").innerHTML = `<div class="msg-empty">
+        You and ${esc(peer.displayName)} are not friends yet.
+        ${sent
+          ? "Your friend request is waiting for them to accept."
+          : `<button class="btn btn-sm btn-primary" id="ask-friend" type="button">Send friend request</button>`}
+      </div>`;
+    const ask = document.getElementById("ask-friend");
+    if (ask) ask.addEventListener("click", async () => {
+      ask.disabled = true;
+      try { await sendFriendRequest(myUid(), uid); toast("Friend request sent."); ask.textContent = "Request sent"; }
+      catch (e) { toast("Could not send: " + (e.code || e.message)); ask.disabled = false; }
+    });
+    return;
+  }
+
   $("chat-composer").hidden = false;
 
   try {
@@ -231,7 +269,15 @@ async function openChat(uid) {
     for (const d of snap.docs) {
       const data = d.data();
       const expiresAt = data.expiresAt?.toMillis?.() ?? 0;
-      if (expiresAt && expiresAt < now) continue;
+      if (expiresAt && expiresAt < now) {
+        // No TTL policy (it needs billing) — so delete the expired message ourselves.
+        // The rules allow any participant to delete a message once expiresAt has passed.
+        if (!purgeTried.has(d.id)) {
+          purgeTried.add(d.id);
+          fs.deleteDoc(fs.doc("chats", chatId, "messages", d.id)).catch(() => {});
+        }
+        continue;
+      }
 
       const cached = await idbGet("messages", d.id);
       let text = cached?.text;
@@ -239,7 +285,7 @@ async function openChat(uid) {
         try {
           text = await decryptText(sharedKey, JSON.parse(data.payload));
         } catch (e) {
-          text = "⚠ This message could not be decrypted — it was encrypted with a different key.";
+          text = "This message was encrypted with a key this browser does not have. Restore your key backup from Settings to read it.";
         }
         await idbPut("messages", {
           id: d.id,
@@ -366,8 +412,14 @@ async function boot() {
 
   myPrivateJwk = await getLocalPrivateKey(myUid());
   if (!myPrivateJwk) {
-    myPrivateJwk = await ensureIdentity(myUid(), st.profile);
-    toast("New encryption key created on this device.");
+    if (st.profile.publicKey) {
+      // This browser never had the key (or it was cleared). Do NOT replace it — that is
+      // what made old messages unreadable. Ask for the backup instead.
+      showKeyWarning();
+    } else {
+      myPrivateJwk = await ensureIdentity(myUid(), st.profile);
+      toast("New encryption key created on this device.");
+    }
   }
 
   $("people-search").addEventListener("input", (e) => renderPeople(e.target.value));

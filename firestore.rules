@@ -49,12 +49,40 @@ service cloud.firestore {
       // The owner can delete their own profile (account deletion, after Google re-auth).
       allow delete: if isSelf(uid);
 
-      // --- friend list (owner only) ----------------------------------------
+      // --- friend list ------------------------------------------------------
+      // You can add someone only if they sent you a request (accept), or you are
+      // removing them. Accepting writes both sides of the friendship.
       match /friends/{friendUid} {
         allow read: if isSelf(uid);
-        allow create, delete: if isSelf(uid) && friendUid != uid;
+        allow create: if friendUid != uid && (
+          isSelf(uid)
+          || (friendUid == request.auth.uid
+              && exists(/databases/$(database)/documents/users/$(uid)/requests/$(request.auth.uid)))
+        );
+        allow delete: if isSelf(uid) || friendUid == request.auth.uid;
         allow update: if false;
       }
+
+      // --- friend requests ---------------------------------------------------
+      // Anyone signed in can send you a request (create their own doc in your
+      // inbox). You can accept (delete it) or decline (delete it) — or the sender
+      // can withdraw it.
+      match /requests/{fromUid} {
+        allow read: if isSelf(uid) || request.auth.uid == fromUid;
+        allow create: if request.auth.uid == fromUid && fromUid != uid;
+        allow delete: if isSelf(uid) || request.auth.uid == fromUid;
+        allow update: if false;
+      }
+    }
+
+    // --- chess games ---------------------------------------------------------
+    // One game per pair of friends: id is "uidA_uidB" with the two uids sorted.
+    match /games/{gameId} {
+      function isPlayer() {
+        return signedIn() && request.auth.uid in gameId.split('_');
+      }
+      allow read, create, update: if isPlayer();
+      allow delete: if isPlayer();
     }
 
     // --- chats -------------------------------------------------------------
@@ -86,8 +114,12 @@ service cloud.firestore {
           && request.resource.data.createdAt is timestamp
           && request.resource.data.expiresAt is timestamp;
 
-        // A sender may delete their own message (account deletion). Nobody can edit one.
-        allow delete: if isParticipant() && resource.data.senderId == request.auth.uid;
+        // Delete is allowed when: it is your own message (account deletion), or the message
+        // has already passed its expiresAt (the app deletes expired messages itself, which
+        // matters on the free plan where a Firestore TTL policy cannot be created).
+        allow delete: if isParticipant()
+          && (resource.data.senderId == request.auth.uid
+              || resource.data.expiresAt < request.time);
         allow update: if false;
       }
 

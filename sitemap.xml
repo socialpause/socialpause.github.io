@@ -43,6 +43,18 @@
     <priority>0.3</priority>
   </url>
   <url>
+    <loc>https://socialpause.github.io/blogs/chess-with-a-friend/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://socialpause.github.io/blogs/friend-requests-not-follows/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://socialpause.github.io/blogs/group-chats-leak-metadata/</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
@@ -85,13 +97,31 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://socialpause.github.io/blogs/socialpause-now-plays-chess/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://socialpause.github.io/blogs/ten-minute-account-security-checklist/</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://socialpause.github.io/blogs/we-removed-nearby-suggestions/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://socialpause.github.io/blogs/what-your-chat-app-knows-about-you/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://socialpause.github.io/blogs/what-your-private-key-really-is/</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>

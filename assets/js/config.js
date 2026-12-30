@@ -16,8 +16,9 @@ export const firebaseConfig = {
 
 export const APP_CONFIG = {
   appName: "socialpause",
-  // UID of the app author. The "Message the Author" pinned chat opens with this user.
-  // Leave empty to hide the pinned chat until you set it.
+  // The admin / author account. The footer "Admin" link and the pinned chat use this @username.
+  authorUsername: "mohak",
+  // Optional: set the UID directly to skip the username lookup.
   authorUid: "",
   // Public repo shown by the "</> View Source Code" footer button.
   repoUrl: "https://github.com/socialpause/socialpause.github.io",
@@ -31,7 +32,7 @@ export const APP_CONFIG = {
   rateLimitPerMinute: 10,
   messageTtlHours: 24,
   // Shown in the footer so users can confirm which build they are on.
-  build: "2026.12.30.11"
+  build: "2026.12.30.13"
 };
 
 export function isConfigured() {

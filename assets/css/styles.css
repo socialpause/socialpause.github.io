@@ -49,28 +49,28 @@
 
 [data-theme="dark"] {
   color-scheme: dark;
-  --bg: #0d0c09;
-  --panel: #17150f;
-  --panel-2: #211e16;
-  --line: #2c281e;
-  --line-strong: #3d3728;
+  --bg: #12110e;
+  --panel: #1b1915;
+  --panel-2: #26231c;
+  --line: #322e25;
+  --line-strong: #4a4334;
 
-  --text: #efe9d8;
-  --muted: #9a937f;
+  --text: #f2ecdc;
+  --muted: #a8a08c;
 
   --cream: #efe6cd;
-  --accent: #efe6cd;
-  --accent-hover: #fdf7e6;
-  --accent-soft: #241f13;
-  --accent-ink: #14120c;
+  --accent: #e9dfc4;
+  --accent-hover: #fbf3df;
+  --accent-soft: #332c1c;
+  --accent-ink: #17150f;
 
   --danger: #f08a7e;
   --ok: #6ec9a0;
   --warn: #e8b56a;
 
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, .5);
-  --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 16px 40px -20px rgba(0, 0, 0, .8);
-  --shadow-lg: 0 2px 6px rgba(0, 0, 0, .6), 0 30px 70px -30px rgba(0, 0, 0, .9);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, .45);
+  --shadow: 0 1px 2px rgba(0, 0, 0, .45), 0 14px 34px -22px rgba(0, 0, 0, .75);
+  --shadow-lg: 0 2px 6px rgba(0, 0, 0, .5), 0 24px 60px -30px rgba(0, 0, 0, .85);
 }
 
 /* ---------- page transitions (cross-document View Transitions) ---------- */
@@ -719,3 +719,68 @@ body {
 .post-nav a:hover { text-decoration: none; transform: translateY(-2px); border-color: var(--line-strong); box-shadow: var(--shadow); }
 .post-nav .pn-label { font-size: 11px; text-transform: uppercase; letter-spacing: .09em; color: var(--muted); font-weight: 700; }
 .post-nav .pn-title { font-weight: 650; font-size: 14px; }
+
+/* ==========================================================================
+   Chat refresh — smaller bubbles, small details, friend requests, search, chess
+   ========================================================================== */
+
+/* smaller messages */
+.msg { max-width: 72%; padding: 6px 11px; border-radius: 14px; font-size: 13px; line-height: 1.45; }
+.msg .msg-text { display: block; }
+.msg .msg-meta { font-size: 10px; opacity: .6; margin-top: 2px; letter-spacing: .01em; }
+.chat-body { gap: 6px; padding: 14px; }
+.chat-day { font-size: 10px; padding: 2px 10px; margin: 4px 0; }
+
+/* key warning banner inside the chat window */
+.key-warning { margin: 10px 12px 0; font-size: 13px; }
+
+/* sidebar friend requests */
+.side-request { padding: 4px 0 8px; border-bottom: 1px solid var(--line); margin-bottom: 6px; }
+.side-request:last-child { border-bottom: none; margin-bottom: 0; }
+.side-request-actions { display: flex; gap: 6px; padding: 0 10px 2px 47px; }
+.side-request-actions .btn { padding: 4px 10px; font-size: 12px; border-radius: 8px; }
+
+/* search page */
+.search-box { position: relative; margin-bottom: 14px; }
+.search-box .search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); display: flex; pointer-events: none; }
+.search-box input { padding-left: 36px; }
+.search-list { display: flex; flex-direction: column; gap: 4px; }
+.search-row { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 12px; transition: background-color var(--t-fast) var(--ease); }
+.search-row:hover { background: var(--panel-2); }
+.search-row .sr-text { flex: 1; min-width: 0; }
+.search-row .sr-name { font-weight: 650; font-size: 14px; }
+.search-row .sr-sub { font-size: 12px; color: var(--muted); }
+
+/* footer admin link */
+.footer-links a#admin-link { font-weight: 650; }
+
+/* --- chess --- */
+.chess-wrap { max-width: 620px; }
+.chess-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 16px; flex-wrap: wrap; }
+.chess-head h1 { margin: 0; }
+.chess-players { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+.chess-player { display: flex; align-items: center; gap: 9px; font-size: 14px; font-weight: 600; }
+.chess-player .cp-color { margin-left: auto; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 700; }
+.chess-board-wrap { display: flex; justify-content: center; }
+.chess-board {
+  display: grid; grid-template-columns: repeat(8, 1fr); width: 100%; max-width: 520px; aspect-ratio: 1;
+  border: 2px solid var(--line-strong); border-radius: 10px; overflow: hidden; box-shadow: var(--shadow);
+}
+.chess-board .sq {
+  border: none; padding: 0; cursor: pointer; position: relative;
+  display: flex; align-items: center; justify-content: center;
+  font-size: clamp(22px, 5.5vw, 40px); line-height: 1;
+  transition: background-color .12s var(--ease);
+}
+.chess-board .sq.light { background: #efe7d4; }
+.chess-board .sq.dark { background: #b6a986; }
+.chess-board .sq:hover { filter: brightness(1.05); }
+.chess-board .sq.selected { box-shadow: inset 0 0 0 3px #17150f; }
+.chess-board .piece { pointer-events: none; }
+.chess-board .piece.white { color: #fbf6ea; -webkit-text-stroke: 1px #17150f; text-shadow: 0 1px 1px rgba(0,0,0,.25); }
+.chess-board .piece.black { color: #17150f; text-shadow: 0 1px 1px rgba(255,255,255,.15); }
+.chess-status { margin-top: 12px; font-size: 14px; color: var(--muted); text-align: center; font-weight: 600; }
+.chess-status.mine { color: var(--text); }
+.chess-status.done { color: var(--ok); }
+.chess-actions { display: flex; gap: 8px; justify-content: center; margin-top: 12px; flex-wrap: wrap; }
+.chess-hint { text-align: center; margin-top: 14px; }

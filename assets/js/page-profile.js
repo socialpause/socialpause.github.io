@@ -1,7 +1,7 @@
 // Profile page — view any user, edit your own, add/remove friend, message.
 
 import { state, authReady, esc, avatarUrl, joinedLabel, toast } from "./shell.js";
-import { fs, getMyProfile, isFriend, addFriend, removeFriend } from "./firebase.js";
+import { fs, getMyProfile, isFriend, removeFriend, sendFriendRequest, hasSentRequest, cancelFriendRequest, acceptFriendRequest, declineFriendRequest, getIncomingRequests } from "./firebase.js";
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -13,7 +13,7 @@ let editing = false;
 function show(el) { el.classList.remove("hidden"); }
 function hide(el) { el.classList.add("hidden"); }
 
-function renderView(p, isOwner, friend) {
+function renderView(p, isOwner, friend, incomingRequest = false, sentRequest = false) {
   $("p-avatar").src = avatarUrl(p.avatar);
   $("p-name").textContent = p.displayName;
   $("p-handle").textContent = "@" + p.username;
@@ -36,28 +36,59 @@ function renderView(p, isOwner, friend) {
     settings.href = "settings.html";
     settings.textContent = "Settings";
     actions.appendChild(settings);
-  } else {
+  } else if (incomingRequest) {
+    const accept = document.createElement("button");
+    accept.className = "btn btn-primary";
+    accept.textContent = "Accept request";
+    accept.addEventListener("click", async () => {
+      accept.disabled = true;
+      try { await acceptFriendRequest(state.user.uid, p.uid); toast("Friend added."); location.reload(); }
+      catch (e) { toast("Could not accept: " + (e.code || e.message)); accept.disabled = false; }
+    });
+    const decline = document.createElement("button");
+    decline.className = "btn";
+    decline.textContent = "Decline";
+    decline.addEventListener("click", async () => {
+      decline.disabled = true;
+      try { await declineFriendRequest(state.user.uid, p.uid); toast("Request declined."); location.reload(); }
+      catch (e) { toast("Could not decline: " + (e.code || e.message)); decline.disabled = false; }
+    });
+    actions.appendChild(accept);
+    actions.appendChild(decline);
+  } else if (friend) {
     const msg = document.createElement("a");
     msg.className = "btn btn-primary";
     msg.href = "chat/?u=" + encodeURIComponent(p.uid);
     msg.textContent = "Message";
     actions.appendChild(msg);
 
+    const remove = document.createElement("button");
+    remove.className = "btn";
+    remove.textContent = "Remove friend";
+    remove.addEventListener("click", async () => {
+      remove.disabled = true;
+      try { await removeFriend(state.user.uid, p.uid); toast("Removed from friends."); location.reload(); }
+      catch (e) { toast("Could not remove: " + (e.code || e.message)); remove.disabled = false; }
+    });
+    actions.appendChild(remove);
+  } else if (sentRequest) {
+    const sent = document.createElement("button");
+    sent.className = "btn";
+    sent.textContent = "Request sent · cancel";
+    sent.addEventListener("click", async () => {
+      sent.disabled = true;
+      try { await cancelFriendRequest(state.user.uid, p.uid); toast("Request cancelled."); location.reload(); }
+      catch (e) { toast("Could not cancel: " + (e.code || e.message)); sent.disabled = false; }
+    });
+    actions.appendChild(sent);
+  } else {
     const add = document.createElement("button");
-    add.className = friend ? "btn" : "btn btn-primary";
-    add.textContent = friend ? "Remove friend" : "Add friend";
+    add.className = "btn btn-primary";
+    add.textContent = "Send friend request";
     add.addEventListener("click", async () => {
       add.disabled = true;
-      try {
-        if (friend) { await removeFriend(state.user.uid, p.uid); friend = false; }
-        else { await addFriend(state.user.uid, p.uid); friend = true; }
-        add.textContent = friend ? "Remove friend" : "Add friend";
-        add.className = friend ? "btn" : "btn btn-primary";
-        toast(friend ? "Added to friends." : "Removed from friends.");
-      } catch (e) {
-        toast("Could not update friends: " + (e.message || e.code));
-      }
-      add.disabled = false;
+      try { await sendFriendRequest(state.user.uid, p.uid); toast("Request sent — they have to accept it."); location.reload(); }
+      catch (e) { toast("Could not send request: " + (e.code || e.message)); add.disabled = false; }
     });
     actions.appendChild(add);
   }
@@ -122,10 +153,18 @@ async function boot() {
     return;
   }
 
-  let friend = false;
-  if (!isOwner) friend = await isFriend(st.user.uid, viewingUid).catch(() => false);
+  let friend = false, incoming = false, sent = false;
+  if (!isOwner) {
+    friend = await isFriend(st.user.uid, viewingUid).catch(() => false);
+    if (!friend) {
+      sent = await hasSentRequest(st.user.uid, viewingUid).catch(() => false);
+      // did they already send us a request?
+      const inc = await getIncomingRequests(st.user.uid).catch(() => []);
+      incoming = inc.some((r) => r.from === viewingUid);
+    }
+  }
 
-  renderView(viewingProfile, isOwner, friend);
+  renderView(viewingProfile, isOwner, friend, incoming, sent);
 
   // --- edit form
   $("e-name").addEventListener("input", (e) => { $("e-name-count").textContent = e.target.value.length; });
@@ -156,7 +195,7 @@ async function boot() {
       toast("Profile updated.");
       editing = false;
       hide($("profile-edit"));
-      renderView(viewingProfile, true, false);
+      renderView(viewingProfile, true, false, false, false);
     } catch (ex) {
       console.error(ex);
       err.textContent = "Could not save: " + (ex.message || ex.code);
