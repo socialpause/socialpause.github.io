@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>404 · socialpause</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" type="image/png" href="assets/img/logo-mark.png">
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f7f5f0; --panel: #ffffff; --line: #e5e0d3; --text: #17150f; --muted: #6f6a5b;
+      --accent: #17150f; --accent-ink: #f7f2e4; --accent-soft: #f0ead9; --cream: #efe6cd;
+      --ease-out: cubic-bezier(.16,1,.3,1); --ease-spring: cubic-bezier(.34,1.4,.64,1);
+    }
+    [data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #0d0c09; --panel: #17150f; --line: #2c281e; --text: #efe9d8; --muted: #9a937f;
+      --accent: #efe6cd; --accent-ink: #14120c; --accent-soft: #241f13;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; }
+    body {
+      background: var(--bg); color: var(--text); font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      display: grid; place-items: center; padding: 24px; -webkit-font-smoothing: antialiased;
+      transition: background-color .2s, color .2s;
+    }
+    .wrap { max-width: 560px; text-align: center; animation: rise .5s var(--ease-out) both; }
+    @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+    .mark { width: 56px; height: 56px; margin: 0 auto 18px; border-radius: 14px; display: block; animation: bob 3.2s ease-in-out infinite; }
+    @keyframes bob { 0%,100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-6px) rotate(2deg); } }
+
+    .code {
+      font-size: clamp(72px, 16vw, 132px); font-weight: 800; letter-spacing: -.06em; line-height: .9;
+      margin: 0; background: linear-gradient(180deg, var(--text), color-mix(in srgb, var(--text) 45%, var(--bg)));
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+      animation: float 4s ease-in-out infinite;
+    }
+    @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+
+    h1 { font-size: 22px; letter-spacing: -.02em; margin: 10px 0 8px; }
+    p { color: var(--muted); margin: 0 auto 22px; max-width: 42ch; }
+    .actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+    a.btn {
+      display: inline-flex; align-items: center; gap: 8px; padding: 11px 20px; border-radius: 12px;
+      border: 1px solid var(--line); background: var(--panel); color: var(--text);
+      text-decoration: none; font-weight: 600; font-size: 14px;
+      transition: transform .12s var(--ease-spring), background-color .16s, border-color .16s;
+    }
+    a.btn:hover { background: var(--accent-soft); border-color: var(--line); }
+    a.btn:active { transform: scale(.96); }
+    a.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+    a.btn.primary:hover { filter: brightness(1.08); background: var(--accent); }
+    .tiny { font-size: 12px; color: var(--muted); margin-top: 26px; }
+    .tiny a { color: var(--muted); }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <img class="mark" src="assets/img/logo-mark.png" alt="" onerror="this.style.display='none'">
+    <p class="code">404</p>
+    <h1>This page expired.</h1>
+    <p>Nothing lives here — a bit like a message after 24 hours. Check the link, or head back to the app.</p>
+    <div class="actions">
+      <a class="btn primary" id="home-link" href="/">Back to socialpause</a>
+      <a class="btn" id="chat-link" href="/chat/">Open chat</a>
+      <a class="btn" href="#" id="back-btn">Go back</a>
+    </div>
+    <p class="tiny">If this was a link someone sent you, ask them to send it again.</p>
+  </div>
+
+  <script>
+    // This page can be served at any URL depth, so work out where the site root is.
+    (function () {
+      document.getElementById("back-btn").addEventListener("click", function (e) {
+        e.preventDefault();
+        if (history.length > 1) history.back(); else location.href = "/";
+      });
+
+      var segs = location.pathname.split("/").filter(Boolean);
+      if (segs.length && /\.[a-z0-9]+$/i.test(segs[segs.length - 1])) segs.pop();
+
+      function tryRoot(i) {
+        if (i < 0) return Promise.resolve("/");
+        var base = i === 0 ? "/" : "/" + segs.slice(0, i).join("/") + "/";
+        return fetch(base + "assets/css/styles.css", { method: "HEAD" })
+          .then(function (r) { return r.ok ? base : tryRoot(i - 1); })
+          .catch(function () { return tryRoot(i - 1); });
+      }
+
+      tryRoot(segs.length).then(function (root) {
+        document.getElementById("home-link").href = root + "index.html";
+        document.getElementById("chat-link").href = root + "chat/";
+        var icon = document.querySelector('link[rel="icon"]');
+        if (icon) icon.href = root + "assets/img/logo-mark.png";
+      });
+    })();
+  </script>
+</body>
+</html>

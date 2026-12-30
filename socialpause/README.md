@@ -1,0 +1,571 @@
+# socialpause — ephemeral end-to-end encrypted messaging
+
+A static, 11-page messaging app. Messages are encrypted in the browser with the Web Crypto API
+(ECDH P-256 key exchange → HKDF → AES-GCM 256), stored as ciphertext in Cloud Firestore, and
+deleted automatically 24 hours after they are sent by a Firestore TTL policy.
+
+Branding: the site name lives in one place — `APP_CONFIG.appName` in `assets/js/config.js`.
+The logo files are `assets/img/logo-mark.png` (header + favicon) and
+`assets/img/logo-lockup.png` (landing hero + About page).
+
+```
+socialpause/
+├── index.html            Sign-in landing page (signed-in users are sent to /chat/)
+├── setup.html            Onboarding: username, display name, bio, preset avatar
+├── chat/index.html       Chat workspace (served at /chat/)
+├── chat.html             Redirect stub -> chat/ (keeps old links and ?u= working)
+├── 404.html              Not-found page (GitHub Pages serves this automatically)
+├── profile.html          Profile (view / edit / add friend / message)
+├── settings.html         Cache export & clear, key backup, theme, log out
+├── contact.html          Contact form + account deletion request
+├── blogs/index.html      Blog index (served at /blogs/); one folder per post
+├── about.html            Purpose, tech stack, data map
+├── faq.html              Accordion FAQ
+├── privacy.html          Privacy Policy
+├── terms.html            Terms of Service
+├── assets/
+│   ├── css/styles.css    Shared stylesheet (light + dark)
+│   ├── js/config.js      ← put your Firebase keys here
+│   ├── js/firebase.js    Firebase layer (auth, firestore, users, friends, nearby)
+│   ├── js/crypto.js      ECDH + HKDF + AES-GCM helpers
+│   ├── js/idb.js         IndexedDB cache
+│   ├── js/shell.js       Header / sidebar / footer / theme / user search
+│   ├── js/page-*.js      Per-page logic
+│   ├── avatars/          ← 12 preset avatars (Open Peeps by Pablo Stanley, CC0)
+│   ├── img/logo-mark.png  Logo mark (header icon + favicon)
+│   ├── img/logo-lockup.png  Full logo lockup (landing hero, About page)
+│   └── avatars/          12 preset SVG avatars
+├── firestore.rules       Security rules to paste into the Firebase console
+└── README.md
+```
+
+## Design and motion
+
+- **Palette:** ink on warm paper (`#17150f` on `#f7f5f0`) with the brand cream (`#efe6cd`) as the only
+  accent. Dark theme inverts it — all tokens live at the top of `assets/css/styles.css`.
+- **Default theme:** light (white). Dark only applies when the user picks it; the choice is stored
+  under `sp-theme` in localStorage.
+- **Motion:** page fade-in, cross-document View Transitions between pages, staggered dashboard cards,
+  animated new-message bubbles, typing dots, skeleton loaders, toast enter/exit, header elevation on
+  scroll, button press scale, avatar picker lift, and rotating theme icon.
+- **Accessibility:** every animation is disabled under `prefers-reduced-motion: reduce`; focus rings
+  are visible; "/" focuses the user search and Esc leaves it.
+- The chat typing indicator and message list only animate *new* items — existing messages are not
+  re-animated on each snapshot.
+
+## 1. Create the Firebase project
+
+1. Go to <https://console.firebase.google.com> → **Add project**.
+2. In the project, **Build → Authentication → Get started → Sign-in method → Google → Enable**.
+3. **Build → Firestore Database → Create database** (production mode, pick the region nearest your users).
+4. **Project settings (gear) → General → Your apps → Web (`</>`)** → register an app → copy the
+   `firebaseConfig` object.
+
+## 2. `assets/js/config.js` (already filled)
+
+The Firebase web config for project **socialpause-c394a** is already in
+`assets/js/config.js`. A Firebase web API key is public by design — access is
+controlled by the Firestore rules and the Authorized domains list, not by hiding it.
+
+Still to do in the Firebase console for that project:
+
+1. **Authentication → Sign-in method → Google → Enable** (and set a support email).
+2. **Firestore Database → Create database** (production mode).
+3. **Firestore → Rules** → paste `firestore.rules` → Publish.
+4. **Firestore → Time-to-live** → policy on collection group `messages`, field `expiresAt`.
+5. **Authentication → Settings → Authorized domains** → add your GitHub Pages host
+   (`<you>.github.io`) and your custom domain.
+
+Also set in the same file:
+
+| Key | What it does |
+| --- | --- |
+| `authorUid` | Your own Firebase UID. Pins the **Message the Author** chat in the sidebar and on the contact page. Leave `""` to hide it until you know your UID (it appears in the dashboard's "Signed in as" line, or in Authentication → Users). |
+| `repoUrl` | The GitHub repo the footer's `</> View Source Code` button opens. |
+| `ipLookupUrl` | IP lookup endpoint for nearby suggestions. Default `https://ipapi.co/json/` (free tier). |
+| `build` | Build stamp shown in the footer. Bump it whenever you change files. |
+
+## 3. Deploy the Firestore rules
+
+Firebase console → **Firestore Database → Rules** → paste the contents of `firestore.rules` → **Publish**.
+
+The rules:
+
+- let signed-in members read profiles (needed for search and chat), but only the owner can write,
+  with username pattern `^[A-Za-z0-9_]{3,20}$`, display name ≤ 30 chars and bio ≤ 150 chars;
+- restrict `chats/{chatId}` and its messages to the two participants, require `senderId` to match
+  the auth UID, and cap the ciphertext `payload` at 2,000 characters.
+
+## 4. Turn on the 24-hour TTL
+
+Firestore console → **Firestore Database → Time-to-live** → **Create policy**:
+
+- Collection group: `messages`
+- Timestamp field: `expiresAt`
+- Click **Create**.
+
+Firestore then deletes each message document after its `expiresAt` passes. (TTL runs on a
+best-effort basis — typically within 24 hours of expiry; the app also hides expired messages
+immediately.)
+
+## If Google sign-in fails
+
+The sign-in button prints the exact Firebase error code under it. The common ones:
+
+| Code | What to do |
+| --- | --- |
+| `auth/unauthorized-domain` | Firebase Console → Authentication → Settings → **Authorized domains** → add the host shown in the message (e.g. `you.github.io` or `localhost`). |
+| `auth/operation-not-allowed` / `auth/configuration-not-found` | Authentication → **Sign-in method** → Google → **Enable**. |
+| `auth/popup-blocked` | Allow popups for the site. The app then retries with a full-page redirect automatically. |
+| `auth/invalid-api-key` | The key in `assets/js/config.js` does not match the project. |
+| `auth/network-request-failed` | The browser could not reach Firebase — check the connection or an ad-blocker. |
+
+Also make sure you are not opening the pages as `file://` — browsers refuse to load JavaScript
+modules there, and the page shows a red notice saying so. Use GitHub Pages or a local server.
+
+## 5. Host on GitHub Pages
+
+```bash
+git init
+git add .
+git commit -m "socialpause v1"
+git branch -M main
+git remote add origin https://github.com/<you>/socialpause.git
+git push -u origin main
+```
+
+Then **Settings → Pages → Build and deployment → Source: Deploy from a branch → main / root → Save**.
+The site goes live at `https://<you>.github.io/socialpause/`.
+
+In Firebase console → **Authentication → Settings → Authorized domains**, add
+`<you>.github.io` (and your custom domain) or Google sign-in will be rejected.
+
+## 6. Cloudflare in front
+
+1. Add your custom domain to Cloudflare and point the DNS `CNAME` at `<you>.github.io` (proxied, orange cloud).
+2. **SSL/TLS → Overview → Full (strict)**; **SSL/TLS → Edge Certificates → Always Use HTTPS: On**.
+3. **Security → WAF → Rate limiting rules** — e.g. block an IP that makes more than 60 requests per
+   minute to `/`. (Message-level limits are enforced in the app: 200 words / 1,000 chars per
+   message, 10 messages per minute.)
+4. GitHub Pages → Settings → Pages → **Custom domain** → your domain.
+
+## How the encryption works
+
+1. On first setup, the browser generates an **ECDH P-256** key pair. The public half is saved to
+   `users/{uid}.publicKey`. The private half is stored in **IndexedDB** on that device only.
+2. To message someone, the browser derives a shared secret from your private key + their public
+   key, runs it through **HKDF-SHA-256**, and gets an **AES-GCM 256** key. The other side derives
+   the same key from their private key + your public key.
+3. The message text is encrypted with that key (random 12-byte IV per message). Only
+   `{v, alg, iv, ct}` is written to Firestore — as a JSON string in the `payload` field.
+4. The receiver decrypts on read and caches the plaintext in IndexedDB.
+5. If a browser has no private key for the account (new device), it generates a new pair and
+   re-publishes the public key. Older messages then cannot be decrypted unless the user restores
+   a key backup from **Settings → Restore key**.
+
+## Data model
+
+```
+users/{uid}
+  username, displayName, bio, avatar, createdAt, publicKey {kty,crv,x,y},
+  location {city, region, country, updatedAt}
+users/{uid}/friends/{friendUid}      { createdAt }
+chats/{chatId}                        chatId = sorted(uidA, uidB).join("_")
+  participants [uidA, uidB], lastMessageAt
+chats/{chatId}/messages/{msgId}
+  senderId, payload (ciphertext JSON string), createdAt, expiresAt
+chats/{chatId}/typing/{uid}           { at }
+```
+
+## Local development
+
+Any static server works, for example:
+
+```bash
+python3 -m http.server 8080
+# then open http://localhost:8080
+```
+
+`file://` will not work — ES modules need HTTP.
+
+## Notes
+
+- The profanity filter is a small client-side word list in `assets/js/page-chat.js`
+  (`BLOCKED`). Edit it to suit your audience; it runs before encryption so blocked text never
+  leaves the browser.
+- Rate limiting is tracked in `localStorage` per account (10 messages per 60 s). It is a
+  courtesy limit; a determined user could clear storage, so pair it with the Cloudflare WAF rule.
+- No analytics, no cookies, no third-party scripts beyond the Firebase SDK.
+
+## Routes and redirects
+
+- Signed-in users are sent from `index.html` to `chat/`; visiting `index.html` while signed
+  in redirects again, so the landing page is only ever seen logged out.
+- The chat workspace lives at `chat/index.html` (URL `/chat/`). Its `<body>` carries
+  `data-root="../"`, and `shell.js` prefixes every link and asset with that root, so the
+  page works from a subfolder.
+- `chat.html` at the site root is a redirect stub to `chat/` — old links and `?u=` keep working.
+- `404.html` is self-contained (inline CSS) and works out the site root at runtime, so it
+  works on both `<user>.github.io` and `<user>.github.io/<repo>/`.
+
+## Deleting an account (verified, not by email)
+
+Deletion is **self-service and verified by Google**, never by an email request:
+
+1. Settings → **Delete my account** → type your username.
+2. `reauthenticateWithPopup(GoogleAuthProvider)` opens Google's consent screen. That popup is the
+   verification: only the person who owns the Google account can pass it.
+3. On success the app deletes, in order: the messages you sent, the chat records you are in,
+   your friend list, your profile document, and finally the Firebase Auth user
+   (`deleteUser`). The local cache and private key are wiped from the browser.
+
+`firestore.rules` was widened just enough for this: the owner may delete `users/{uid}`, a sender
+may delete their own message, and either participant may delete a chat record. Nobody can edit
+a message.
+
+An email saying "please delete my account" proves nothing — anyone can send one from any
+address — so `contact.html` explains this and routes people to Settings. The contact form is
+only for someone who is locked out of their Google account, and even then nothing is deleted
+until they verify.
+
+## Logging out
+
+There is no logout button in the header or on the homepage. To log out: **Settings → Log out**,
+then type your username into the dialog to confirm. The button stays disabled until it matches.
+
+## Contact form
+
+`contact.html` posts to Formspree (`https://formspree.io/f/mgayqwpy`), configured in
+`assets/js/page-contact.js`. Change `FORMSPREE_ENDPOINT` there to point somewhere else.
+
+## Avatars
+
+The 12 preset avatars in `assets/avatars/` are generated with
+[DiceBear](https://dicebear.com) using the **Open Peeps** style by Pablo Stanley (CC0 1.0 —
+public domain, no attribution required). Regenerate any of them with:
+
+```js
+import { createAvatar } from '@dicebear/core';
+import { openPeeps } from '@dicebear/collection';
+createAvatar(openPeeps, { seed: 'sp-alpha', size: 128 }).toString();
+```
+
+## Blogs
+
+`blogs/index.html` is the index (URL `/blogs/`) and every post is a folder of its own:
+`blogs/<slug>/index.html`, so a post is reachable at `/blogs/<slug>/`.
+
+| Post | URL |
+| --- | --- |
+| Why your messages should have an expiry date | `/blogs/why-messages-should-expire/` |
+| How end-to-end encryption actually works | `/blogs/how-end-to-end-encryption-works/` |
+| What your chat app knows about you | `/blogs/what-your-chat-app-knows-about-you/` |
+| The 'last seen' bar is a privacy leak | `/blogs/last-seen-is-a-leak/` |
+| Back up your encryption key before you need it | `/blogs/key-backup-guide/` |
+| Encryption doesn't stop a screenshot | `/blogs/screenshots-are-forever/` |
+| A ten-minute account security checklist | `/blogs/ten-minute-account-security-checklist/` |
+| How to shrink your digital footprint in a weekend | `/blogs/shrink-your-digital-footprint/` |
+| How socialpause is built | `/blogs/how-socialpause-is-built/` |
+| Your group chat is leaking more than you think | `/blogs/group-chats-leak-metadata/` |
+
+The old `blog.html` at the site root redirects to `blogs/`.
+
+To add a post: copy any folder under `blogs/`, change the slug, edit the `<title>`, `<h1>` and
+the body, then add a card to `blogs/index.html` (or re-run `make-blog.py`, which regenerates the
+whole section from the `POSTS` list at the top).
+
+## CDN and caching
+
+What is already in place:
+
+| Piece | Where it is served from |
+| --- | --- |
+| HTML, CSS, JS, SVG avatars, images | GitHub Pages (Fastly CDN) behind **Cloudflare** |
+| Firebase SDK (`firebase-app.js`, `firebase-auth.js`, `firebase-firestore.js`) | `www.gstatic.com` — Google's CDN |
+| Fonts | none — the site uses the system font stack, so zero font requests |
+
+Speed details baked into the pages:
+
+- `preconnect` + `dns-prefetch` to `www.gstatic.com` on every page, so the TLS handshake for the
+  SDK starts while the page is still parsing.
+- `modulepreload` for the three Firebase modules on `index.html`, `chat/index.html` and
+  `setup.html` — the pages people hit first — so sign-in does not wait on a cold module fetch.
+- Every stylesheet and script URL carries `?v=<build>` (the `build` value in `assets/js/config.js`).
+  Bump the build and browsers pick up the new file on the next load instead of running a stale one.
+- Images were resized for their display size: `logo-lockup.png` 640 px wide (56 KB, was 134 KB),
+  `logo-mark.png` 128 px (8 KB, was 22 KB).
+- Avatars are small SVGs (8–16 KB each) and only the ones actually shown are requested.
+
+### Cloudflare cache rules (recommended)
+
+In the Cloudflare dashboard for the domain → **Caching → Cache Rules**:
+
+1. **Cache everything under `/assets/` for a year**
+   - When: URI Path starts with `/assets/`
+   - Then: Edge TTL → *Override origin* → 1 year; Browser TTL → *Override origin* → 1 year.
+   - Safe because every asset URL is versioned with `?v=<build>`.
+2. **Do not cache HTML**
+   - When: URI Path ends with `.html` OR URI Path ends with `/`
+   - Then: Bypass cache. (HTML is small and must stay fresh for redirects and auth state.)
+
+Also turn on **Speed → Optimization → Brotli** and **Early Hints**; both are one switch and free.
+
+If you later move the assets to their own CDN (jsDelivr can serve a public GitHub repo:
+`https://cdn.jsdelivr.net/gh/<user>/<repo>@<tag>/assets/...`), only the paths in the HTML heads
+and `shell.js` would need to change — everything is relative right now.
+
+## Go-live checklist — socialpause.github.io
+
+The site is set up for a GitHub Pages **user site**: the repository must be named
+`socialpause.github.io` (owner: the GitHub account `socialpause`), and the site lives at the
+root — `https://socialpause.github.io/`.
+
+### A. GitHub Pages
+
+1. Create the repository `socialpause.github.io` on GitHub (public).
+2. Upload everything **inside** this folder to the repository root — so `index.html` sits at the
+   repo root, not inside a `socialpause/` folder.
+3. Repository → **Settings → Pages → Source: Deploy from a branch → `main` / `/ (root)` → Save**.
+4. Wait 1–2 minutes, then open <https://socialpause.github.io/>.
+5. `https://socialpause.github.io/chat/` should open the chat page (it redirects to sign-in if
+   you are logged out).
+
+### B. Firebase console (project `socialpause-c394a`)
+
+| Step | Where | What |
+| --- | --- | --- |
+| 1 | Authentication → Sign-in method | **Google → Enable**, pick a support email, Save |
+| 2 | Authentication → Settings → **Authorized domains** | **Add domain → `socialpause.github.io`** (also keep `localhost` for testing) |
+| 3 | Firestore Database | Create database → production mode → nearest region |
+| 4 | Firestore → **Rules** | Paste `firestore.rules` → Publish |
+| 5 | Firestore → **Time-to-live** | Create policy → collection group `messages`, timestamp field `expiresAt` |
+
+Without step 2 the sign-in button fails with `auth/unauthorized-domain` — the app prints that
+code under the button, and the fix is exactly this list.
+
+### C. Indexing (Google)
+
+1. Open <https://search.google.com/search-console> → **Add property** → *URL prefix* →
+   `https://socialpause.github.io/`.
+2. Verify. Easiest: **HTML tag** — copy the `<meta name="google-site-verification" ...>` tag and
+   paste it into the `<head>` of `index.html` (one line, right after `<title>`). Then press Verify.
+   (Alternative: upload the `google….html` file they give you to the repo root.)
+3. In Search Console → **Sitemaps** → enter `sitemap.xml` → Submit. It reads
+   `https://socialpause.github.io/sitemap.xml`.
+4. **URL Inspection** → paste `https://socialpause.github.io/` → **Request indexing** (do the same
+   for `/blogs/`). Repeat for new posts after you publish them.
+5. Optional: <https://www.bing.com/webmasters> — you can import the site straight from Google
+   Search Console, and submit the same sitemap.
+
+Already in the files: `sitemap.xml` (17 URLs), `robots.txt` (points at the sitemap), a
+`<link rel="canonical">` on every public page, Open Graph + Twitter cards for link previews, and
+`noindex` on the private pages (`chat/`, `setup.html`, `profile.html`, `settings.html`, `404.html`).
+
+### D. Optional — Cloudflare
+
+Only needed if you later put a custom domain in front of the GitHub Pages site. Steps are in the
+"CDN and caching" section above.
+
+## What the site talks to (every external service)
+
+| Service | What for | Key needed? |
+| --- | --- | --- |
+| Firebase Authentication (Google) | sign-in | no — the web config in `config.js` is enough |
+| Cloud Firestore | profiles, friend lists, encrypted messages | no |
+| `www.gstatic.com` | loads the Firebase SDK (Google's CDN) | no |
+| `ipapi.co` | city/region for "nearby people" (optional, fails quietly) | no |
+| Formspree (`formspree.io/f/mgayqwpy`) | the contact form | no |
+| Google Search Console | indexing | verification tag only |
+
+There is no other API, no backend of ours, no analytics and no fonts to load.
+
+## No billing? Skip the TTL policy
+
+A Firestore TTL policy needs billing enabled. On the free (Spark) plan the app still expires
+messages on its own:
+
+- The chat page hides any message whose `expiresAt` has passed (it always did).
+- It now also **deletes** it — `chats/{chatId}/messages/{id}` is removed as soon as the chat is
+  opened, and the rules allow that: `allow delete: if isParticipant() && (senderId == uid ||
+  expiresAt < request.time)`.
+
+So expired messages are removed the next time either person opens that chat. The catch: if
+nobody ever opens an old chat, its expired messages stay in the database (they are hidden in the
+UI, but they still count as storage). If you ever enable billing, create the TTL policy as
+described above and it will clean those up automatically.
+
+## Friends, requests and chess
+
+- **Friend requests.** Press *Send friend request* on a profile. It lands in the other person's
+  `users/{uid}/requests/{fromUid}` and shows up in their sidebar under **Requests**, with
+  Accept / Decline. Accepting writes both sides of `users/{a}/friends/{b}`. Only friends can
+  message — the chat composer stays hidden until the request is accepted.
+- **No location.** The old "nearby people" feature and the IP lookup are gone: no city, region
+  or IP is read or stored.
+- **Search.** `search.html` (sidebar → *Search people*) is the only user search.
+- **Chess.** `chess/` — one game per pair of friends, stored in `games/{uidA_uidB}` with the
+  current FEN and move list. Legal moves come from chess.js (MIT, vendored at
+  `assets/vendor/chess.js`). Open it from the **♞ Chess** button in a chat header or from the
+  sidebar. The board state is not encrypted — it holds no message text — but only the two
+  players can read it.
+- **Admin link.** The footer links to the admin profile; the account is
+  `APP_CONFIG.authorUsername` (`mohak`) in `config.js`.
+
+### Firestore rules to re-publish
+
+The rules file changed for requests and chess — paste `firestore.rules` into the console again:
+
+```
+match /users/{uid}/requests/{fromUid}   — sender creates, owner reads/accepts/declines
+match /users/{uid}/friends/{friendUid}  — created on accept by either side
+match /games/{gameId}                   — read/write for the two players in the id
+```
+
+## Navigation and mobile
+
+- On phones (≤ 700px) a **bottom tab bar** appears (Home, Search, Chat, Chess, Profile) — the sidebar
+  still opens from the ☰ button for the full list, friends and requests.
+- The sidebar closes as soon as you tap a link in it, on the backdrop, or on Escape.
+- A **back arrow** appears in the header whenever you arrived from another page of this site
+  (tracked with `sessionStorage` + `document.referrer`); it calls `history.back()`.
+- The header **Sign in** button runs the Google flow directly on the landing page, and takes you to
+  the landing page from anywhere else.
+
+## Chess (`/chess/`)
+
+- **Friend game** — pick a board theme and a clock, press *Start game*: you get a 6-character room
+  code and an invite link (`/chess/?room=CODE`). The friend joins from *Join a game* or the link.
+  One Firestore document per room (`games/{CODE}`) holds the FEN, moves, clocks and status, so both
+  boards update live.
+- **Bot** — plays in the browser: a depth-2 minimax with alpha-beta and material scoring. No server,
+  no network.
+- **Themes** — Classic, Walnut, Midnight, Ice (chosen before the game).
+- **Clocks** — none, 3, 5 or 10 minutes per side; a flag falls when a clock runs out.
+- **Sounds** — move, capture, check, low-time. The four MP3s in `assets/sounds/` come from the
+  [lichess-org/lila](https://github.com/lichess-org/lila) repository (AGPL-3.0) — credit them if you
+  publish the repo.
+- **Leave game** deletes the room.
+
+### Firestore rules
+
+`games/{code}` is now a room, not a uid pair — re-publish `firestore.rules`:
+
+```
+match /games/{code} {
+  allow read: if signedIn();
+  allow create: if signedIn() && request.resource.data.host == request.auth.uid;
+  allow update: if signedIn() && (host || guest || claiming the empty guest seat);
+  allow delete: if signedIn() && resource.data.host == request.auth.uid;
+}
+```
+
+## Version 1.10
+
+- **Search / explore page** (`search.html`) — a large search bar on top; focusing it blurs and dims
+  the rest of the page. Below: an explore grid of people (tap → profile) and "From the blog" tiles.
+  Typing swaps the grid for results, with a count and an empty state.
+- **Copy pass** — removed developer-facing text from the public pages (the "Setup needed" notice,
+  the file:// banner, the build stamp) and rewrote the marketing lines on the landing page in plain
+  language.
+- **Footer version** — `v1.10`, from `APP_CONFIG.version` in `config.js`.
+- **Accessibility** — skip-to-content link, `aria-current` on the active nav item, labelled icon
+  buttons, 44px touch targets in the bottom bar, focus rings that never disappear behind the sticky
+  header, reduced-motion respected, live regions for toasts.
+
+## Version 1.11
+
+- **Chat bubbles** are grouped like a DM thread: consecutive messages from one person sit together,
+  the last bubble in a group gets the pointed corner and the timestamp, and an avatar appears next
+  to the other person's group.
+- **Chess**: the board now fills its column (max 560px, full width on phones); selecting a piece
+  shows a dot on every legal square and a ring on every capture, and the last move stays tinted.
+- **Puzzles**: a new "Puzzle" mode in the lobby with six built-in positions (five mate-in-one and
+  one mate-in-two). A wrong move is taken back; a correct line is played out with the forced reply.
+  Every line was verified with chess.js.
+- **Winter theme**: falling snow (canvas, `#snow`) and a cooler palette, on by default. Turn it off
+  in Settings → Winter theme (stored as `sp-winter` in localStorage).
+
+## Version 1.12
+
+- **Full-screen chat view** (`chat/`): the site header, sidebar and footer are hidden; a compact
+  top bar inside the people column carries the logo link, "Messages" and your avatar.
+- **People list**: unread count badges (1, 2, 3…), "typing…" in place of the @handle while someone
+  is typing, mute state dims the badge.
+- **Message actions** — hover a sent message for `⋯`: **Edit** (re-encrypts the same document, shows
+  "edited") and **Unsend** (deletes the document). Rules updated: the sender may update the payload
+  and `editedAt` only.
+- **Mute** — bell button in the chat header; stored per chat in `sp-mute`. **Notifications** —
+  switch in Settings (asks the browser for permission); a desktop notification fires for a new
+  message while the tab is hidden, unless the chat is muted.
+- **Sidebar close** — an × in the sidebar (and a floating reopen button), remembered in `sp-sidebar`.
+- **Winter toggle in the header** — a snowflake button next to the theme toggle; still also in Settings.
+- **Chess button** — icon + label pill in the chat header.
+
+## Version 1.13 — speed, chat switching, home
+
+- **Chat switching without a reload**: clicking a person in the list calls `history.pushState` and
+  swaps the conversation in place (back/forward still works through `popstate`). Ctrl/Cmd-click
+  still opens a new tab.
+- **Lighter people list**: one small `chats/{id}` document listener per friend instead of a
+  30-message query; the unread count query only runs when `lastMessageAt` is newer than your last
+  read. Friend profiles are cached in `sp-people` and painted instantly on the next visit.
+- **Icon rail in chat**: the chat view now shows a 64px icon-only sidebar (Home, Chat, Search,
+  Chess, Profile, Settings) instead of hiding it; on phones the bottom bar covers this.
+- **Home link works when signed in**: `index.html?stay=1` shows the landing page (CTA becomes
+  "Open chat"); the plain `index.html` still redirects to `/chat/`.
+
+## Version 1.14 — chess rebuilt
+
+**Layout**
+
+- Two-column desktop stage: board (max 560px, capped by viewport height) on the left, a sticky side
+  panel on the right with the status line, move list, Resign / Rematch / New game.
+- Player rows above and below the board with avatar, name, captured pieces and the clock.
+- Board coordinates (a–h, 1–8) in the corners, check highlight, last-move tint, legal-move dots.
+- Below 820px the panel drops under the board; the board is full width on phones.
+
+**Logic**
+
+- Promotion picker (queen / rook / bishop / knight) instead of always-queen.
+- Bot: negamax with alpha-beta, piece-square tables and move ordering; three strengths
+  (Easy = depth 1 with a random pick among the top 4, Medium = 2, Hard = 3).
+- Game-over reasons: checkmate, stalemate, threefold, insufficient material, 50-move rule, flag,
+  resignation, opponent left.
+- Resign button, Rematch (restarts the room or the bot game), captured-piece display, move list.
+- Puzzle 7 "Promote with check" exercises the promotion picker; every puzzle line is re-checked
+  against chess.js (`Ra8#`, `Qxf7#`, `Nf7#`, `Rxc8#`, `Rh8#`, `Ra7 Kg8 Rb8#`, `a8=Q+ Kf7`).
+
+## Version 1.15 — clean URLs, puzzles page, chess layout
+
+- **No `.html` in URLs.** `about/ faq/ privacy/ terms/ contact/ search/ profile/ settings/ setup/`
+  are folders with an `index.html`; the old `about.html` style URLs are 10-line redirect stubs.
+  `chat/`, `blogs/`, `chess/` and `puzzles/` were already folders. Root is `/`.
+- **Puzzles moved to `/puzzles/`** — a small trainer: puzzle list with ticks, board, Hint (highlights
+  the piece), Retry, Next, progress `n / 7 solved` stored in `sp-puzzles-solved`. The puzzle chip is
+  gone from the chess lobby; a *Puzzles* button sits in the chess header.
+- **Chess layout is now a single column** — opponent row, board, your row, status + buttons, and a
+  horizontally scrolling move strip. The board is capped at 560px and every square is forced to the
+  same size (`grid-template-columns: repeat(8,1fr); grid-template-rows: repeat(8,1fr)` +
+  `aspect-ratio: 1`).
+- **5 more blog posts** (20 total): what socialpause stores, why the message countdown went, how
+  puzzles work, what makes chat feel fast, what account deletion removes.
+
+## Version 1.16 — reply, delivery state, security dashboard
+
+- **Reply to a message** — the ⋯ menu on any bubble now has *Reply* (mine also have Edit / Unsend).
+  A reply bar shows above the composer, and the sent bubble carries the quoted message.
+  The quote lives **inside the same ciphertext**: messages are now a small JSON envelope
+  `{ v: 2, t: text, r: { id, t, s } }`; older plain-text payloads still decrypt (the reader checks).
+- **Delivery feedback** — an optimistic bubble appears immediately with "Sending…", then switches to
+  the timestamp once the write lands. If the write fails the bubble disappears, your text goes back
+  into the composer and the error is shown. No read receipts.
+- **Expiry countdown** — hovering (or focusing) a bubble reveals "deletes in 23h 59m", refreshed
+  every 30 s. Hidden by default so the thread stays calm.
+- **Privacy & security dashboard** in Settings — encryption, whether a private key is on this
+  device, whether a backup was ever downloaded (timestamp in `sp-key-backup-at`), the account
+  status, plus a plain explanation of what is stored. No key material is ever displayed.
+- **Outgoing friend requests** — the sidebar now lists requests you sent ("Waiting for them to
+  accept") with a Cancel button; the list is tracked in `sp-outgoing` and re-checked against Firestore.
+- **Accessibility** — `role="log"` on the message list, a `role="status"` live region for
+  announcements, labelled icon buttons.
+- **Mobile keyboard** — `interactive-widget=resizes-content` on the chat viewport.

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Small details that make a chat feel fast · socialpause</title>
+  <meta name="description" content="Switching chats without a reload, painting from cache, and counting reads.">
+  <link rel="canonical" href="https://socialpause.github.io/blogs/small-details-that-make-chat-feel-fast/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="socialpause">
+  <meta property="og:title" content="Small details that make a chat feel fast · socialpause">
+  <meta property="og:description" content="Switching chats without a reload, painting from cache, and counting reads.">
+  <meta property="og:url" content="https://socialpause.github.io/blogs/small-details-that-make-chat-feel-fast/">
+  <meta property="og:image" content="https://socialpause.github.io/assets/img/logo-lockup.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#17150f">
+  <link rel="icon" type="image/png" href="../../assets/img/logo-mark.png">
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+  <link rel="dns-prefetch" href="https://www.gstatic.com">
+  <link rel="stylesheet" href="../../assets/css/styles.css?v=2026.12.30.29">
+</head>
+<body data-page="blog" data-root="../../">
+<header id="site-header" class="site-header"></header>
+<div class="layout">
+  <aside id="site-sidebar" class="sidebar"></aside>
+  <main class="main">
+    <div class="page-narrow">
+      <a class="back-link" href="../">&larr; All posts</a>
+      <article class="article card">
+        <div class="post-top"><span class="tag">Design</span><span>28 December 2026</span><span>&middot;</span><span>1 min read</span></div>
+        <h1>Small details that make a chat feel fast</h1>
+
+<p class="lede">Switching chats without a reload, painting from cache, and counting reads.</p>
+
+<h2>Switching without a reload</h2>
+<p>Clicking a person used to load the whole page again. Now it updates the URL with <code>history.pushState</code> and swaps the conversation in place — the list, the connection and your scroll position stay put.</p>
+
+<h2>Painting before the network answers</h2>
+<p>The people list is cached locally, so it draws immediately on the next visit and refreshes quietly behind you.</p>
+
+<h2>Counting reads</h2>
+<p>The unread badge used to ask for thirty messages per friend every time the page opened. Now one small document per friend tells us whether anything is new, and only then do we count.</p>
+
+<h2>What that feels like</h2>
+<p>Nothing dramatic — the page just stops hesitating. That is usually what "fast" means to a person using an app.</p>
+
+      </article>
+      <nav class="post-nav">
+        <a href="../what-your-private-key-really-is/"><span class="pn-label">&larr; Newer</span><span class="pn-title">What your private key really is (and why the error message was right)</span></a>
+        <a href="../last-seen-is-a-leak/" style="text-align:right"><span class="pn-label">Older &rarr;</span><span class="pn-title">The &#x27;last seen&#x27; bar is a privacy leak</span></a>
+      </nav>
+    </div>
+  </main>
+</div>
+<footer id="site-footer" class="site-footer"></footer>
+<script>
+  // Shown only when the file is opened straight from disk (file://), where ES modules cannot load.
+  if (location.protocol === "file:") {
+    document.addEventListener("DOMContentLoaded", function () {
+      var n = document.createElement("div");
+      n.className = "notice danger file-notice";
+      n.innerHTML = "<strong>Opened as a file.</strong> This app needs http(s) — browsers block JavaScript modules on <code>file://</code>, so sign-in and the header cannot run. Deploy the folder to GitHub Pages, or serve it locally.";
+      document.body.insertBefore(n, document.body.firstChild);
+    });
+  }
+</script>
+<script type="module" src="../../assets/js/shell.js"></script>
+</body>
+</html>

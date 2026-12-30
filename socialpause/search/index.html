@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Search · socialpause</title>
+  <meta name="description" content="Find people on socialpause by @username or display name, and browse what is new.">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#17150f">
+  <link rel="icon" type="image/png" href="../assets/img/logo-mark.png">
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+  <link rel="dns-prefetch" href="https://www.gstatic.com">
+  <link rel="stylesheet" href="../assets/css/styles.css?v=2026.12.30.29">
+</head>
+<body data-page="search" data-root="../">
+<header id="site-header" class="site-header"></header>
+<div class="layout">
+  <aside id="site-sidebar" class="sidebar"></aside>
+  <main class="main">
+
+    <div class="search-hero">
+      <h1>Search</h1>
+      <div class="search-hero-box">
+        <span class="search-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        </span>
+        <input type="search" id="people-search" placeholder="Search @username or name" autocomplete="off" aria-label="Search people" spellcheck="false">
+        <button class="search-clear" id="search-clear" type="button" aria-label="Clear search" hidden>&times;</button>
+      </div>
+    </div>
+
+    <section class="explore" id="explore">
+      <div class="explore-head">
+        <h2>People</h2>
+        <p class="muted small">Tap a profile to see it and send a friend request.</p>
+      </div>
+      <div class="explore-grid" id="people-grid">
+        <div class="explore-skeleton"></div><div class="explore-skeleton"></div><div class="explore-skeleton"></div>
+        <div class="explore-skeleton"></div><div class="explore-skeleton"></div><div class="explore-skeleton"></div>
+      </div>
+
+      <div class="explore-head">
+        <h2>From the blog</h2>
+        <p class="muted small">Short reads on privacy and how this app works.</p>
+      </div>
+      <div class="explore-grid" id="blog-grid"></div>
+    </section>
+
+    <section class="search-panel" id="search-results" hidden></section>
+
+  </main>
+</div>
+<footer id="site-footer" class="site-footer"></footer>
+<script type="module" src="../assets/js/shell.js?v=2026.12.30.29"></script>
+<script type="module" src="../assets/js/page-search.js?v=2026.12.30.29"></script>
+</body>
+</html>

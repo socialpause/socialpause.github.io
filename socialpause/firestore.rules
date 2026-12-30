@@ -1,0 +1,149 @@
+rules_version = '2';
+
+// ---------------------------------------------------------------------------
+// socialpause — Firestore security rules
+// Paste into Firebase Console -> Firestore Database -> Rules, then Publish.
+// ---------------------------------------------------------------------------
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isSelf(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function validProfile(d) {
+      return d.keys().hasAll(['username', 'displayName', 'bio', 'avatar', 'createdAt', 'publicKey'])
+        && d.username is string && d.username.matches('^[A-Za-z0-9_]{3,20}$')
+        && d.displayName is string && d.displayName.size() > 0 && d.displayName.size() <= 30
+        && d.bio is string && d.bio.size() <= 150
+        && d.avatar is string && d.avatar.matches('^avatar-([1-9]|1[0-2])$')
+        && d.publicKey is map
+        && d.publicKey.kty == 'EC' && d.publicKey.crv == 'P-256'
+        && d.publicKey.x is string && d.publicKey.y is string;
+    }
+
+    // --- users -------------------------------------------------------------
+    match /users/{uid} {
+      // Any signed-in member can read profiles (needed for search and chat).
+      allow read: if signedIn();
+
+      allow create: if isSelf(uid) && validProfile(request.resource.data);
+
+      // Owner-only edits. Username and createdAt are immutable; size caps hold.
+      allow update: if isSelf(uid)
+        && request.resource.data.username == resource.data.username
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() > 0
+        && request.resource.data.displayName.size() <= 30
+        && request.resource.data.bio is string
+        && request.resource.data.bio.size() <= 150
+        && request.resource.data.avatar is string
+        && request.resource.data.avatar.matches('^avatar-([1-9]|1[0-2])$')
+        && request.resource.data.publicKey is map;
+
+      // The owner can delete their own profile (account deletion, after Google re-auth).
+      allow delete: if isSelf(uid);
+
+      // --- friend list ------------------------------------------------------
+      // You can add someone only if they sent you a request (accept), or you are
+      // removing them. Accepting writes both sides of the friendship.
+      match /friends/{friendUid} {
+        allow read: if isSelf(uid);
+        // Accepting: you may add yourself to the other person's list only when they
+        // have a pending request in YOUR inbox — that request lives at
+        // users/<you>/requests/<them>, not the other way round.
+        allow create: if friendUid != uid && (
+          isSelf(uid)
+          || (friendUid == request.auth.uid
+              && exists(/databases/$(database)/documents/users/$(request.auth.uid)/requests/$(uid)))
+        );
+        allow delete: if isSelf(uid) || friendUid == request.auth.uid;
+        allow update: if false;
+      }
+
+      // --- friend requests ---------------------------------------------------
+      // Anyone signed in can send you a request (create their own doc in your
+      // inbox). You can accept (delete it) or decline (delete it) — or the sender
+      // can withdraw it.
+      match /requests/{fromUid} {
+        allow read: if isSelf(uid) || request.auth.uid == fromUid;
+        allow create: if request.auth.uid == fromUid && fromUid != uid;
+        allow delete: if isSelf(uid) || request.auth.uid == fromUid;
+        allow update: if false;
+      }
+    }
+
+    // --- chess rooms ---------------------------------------------------------
+    // A game document is a room: the id is a 6-character code the host shares.
+    // Anyone signed in can read a room (needed to join by code); only the host
+    // creates it; the guest may claim the empty seat; both players can move.
+    match /games/{code} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.host == request.auth.uid;
+      allow update: if signedIn() && (
+        resource.data.host == request.auth.uid
+        || resource.data.guest == request.auth.uid
+        || (resource.data.guest == null && request.resource.data.guest == request.auth.uid)
+      );
+      allow delete: if signedIn() && resource.data.host == request.auth.uid;
+    }
+
+    // --- chats -------------------------------------------------------------
+    // chatId is "uidA_uidB" with the two uids sorted.
+    match /chats/{chatId} {
+      function isParticipant() {
+        return signedIn() && request.auth.uid in chatId.split('_');
+      }
+
+      allow read: if isParticipant();
+      allow create: if isParticipant()
+        && request.resource.data.participants is list
+        && request.resource.data.participants.size() == 2
+        && request.auth.uid in request.resource.data.participants;
+      allow update: if isParticipant()
+        && request.resource.data.participants == resource.data.participants;
+      // Either participant can remove the chat record (used when deleting an account).
+      allow delete: if isParticipant();
+
+      match /messages/{msgId} {
+        allow read: if isParticipant();
+
+        // Sender must be the signed-in user, payload capped at 2000 chars.
+        allow create: if isParticipant()
+          && request.resource.data.senderId == request.auth.uid
+          && request.resource.data.payload is string
+          && request.resource.data.payload.size() > 0
+          && request.resource.data.payload.size() <= 2000
+          && request.resource.data.createdAt is timestamp
+          && request.resource.data.expiresAt is timestamp;
+
+        // Delete is allowed when: it is your own message (account deletion), or the message
+        // has already passed its expiresAt (the app deletes expired messages itself, which
+        // matters on the free plan where a Firestore TTL policy cannot be created).
+        allow delete: if isParticipant()
+          && (resource.data.senderId == request.auth.uid
+              || resource.data.expiresAt < request.time);
+        // The sender can edit the text: only the ciphertext payload and editedAt may change,
+        // and the new payload is capped like a new message.
+        allow update: if isParticipant()
+          && resource.data.senderId == request.auth.uid
+          && request.resource.data.senderId == resource.data.senderId
+          && request.resource.data.createdAt == resource.data.createdAt
+          && request.resource.data.expiresAt == resource.data.expiresAt
+          && request.resource.data.payload is string
+          && request.resource.data.payload.size() <= 2000;
+      }
+
+      // Typing indicator — each participant writes only their own doc.
+      match /typing/{uid} {
+        allow read: if isParticipant();
+        allow write: if isParticipant() && request.auth.uid == uid;
+      }
+    }
+  }
+}

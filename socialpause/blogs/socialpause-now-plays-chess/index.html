@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Changelog: chess, friend requests, smaller messages · socialpause</title>
+  <meta name="description" content="Everything that changed in this update, in one place.">
+  <link rel="canonical" href="https://socialpause.github.io/blogs/socialpause-now-plays-chess/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="socialpause">
+  <meta property="og:title" content="Changelog: chess, friend requests, smaller messages · socialpause">
+  <meta property="og:description" content="Everything that changed in this update, in one place.">
+  <meta property="og:url" content="https://socialpause.github.io/blogs/socialpause-now-plays-chess/">
+  <meta property="og:image" content="https://socialpause.github.io/assets/img/logo-lockup.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#17150f">
+  <link rel="icon" type="image/png" href="../../assets/img/logo-mark.png">
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+  <link rel="dns-prefetch" href="https://www.gstatic.com">
+  <link rel="stylesheet" href="../../assets/css/styles.css?v=2026.12.30.29">
+</head>
+<body data-page="blog" data-root="../../">
+<header id="site-header" class="site-header"></header>
+<div class="layout">
+  <aside id="site-sidebar" class="sidebar"></aside>
+  <main class="main">
+    <div class="page-narrow">
+      <a class="back-link" href="../">&larr; All posts</a>
+      <article class="article card">
+        <div class="post-top"><span class="tag">Changelog</span><span>27 December 2026</span><span>&middot;</span><span>1 min read</span></div>
+        <h1>Changelog: chess, friend requests, smaller messages</h1>
+
+<p class="lede">Everything that changed in this update, in one place.</p>
+
+<h2>New</h2>
+<ul>
+  <li><strong>Chess.</strong> Open a chat with a friend and press Chess. One shared board, legal moves checked in the browser, live updates for both players.</li>
+  <li><strong>Friend requests.</strong> Adding someone now sends a request. They accept or decline from the Requests section in the sidebar. You can only message people who accepted.</li>
+  <li><strong>Search page.</strong> The search box moved out of the header into its own page — <em>Search people</em> in the sidebar.</li>
+  <li><strong>Admin link.</strong> The footer now links to the admin profile, @mohak.</li>
+</ul>
+
+<h2>Changed</h2>
+<ul>
+  <li><strong>Messages are smaller.</strong> Tighter bubbles, less padding, time only in the meta line.</li>
+  <li><strong>No message countdown.</strong> The "deletes in 23h 54m" line is gone — the expiry still happens, it just is not ticking in your face.</li>
+  <li><strong>Dark mode</strong> got a full pass: warmer panels, softer borders, better contrast on muted text.</li>
+  <li><strong>New avatar set.</strong> Twelve illustrated presets.</li>
+</ul>
+
+<h2>Removed</h2>
+<ul>
+  <li><strong>Nearby suggestions.</strong> No location lookup, no stored city, no IP address. See the post above.</li>
+</ul>
+
+<h2>Fixed</h2>
+<ul>
+  <li>Opening a chat on a browser without your private key no longer generates a new key pair silently. It shows a warning and points you to the key backup.</li>
+  <li>Expired messages are deleted from the database as soon as a chat is opened, which matters on the free Firestore plan where a TTL policy needs billing.</li>
+</ul>
+
+      </article>
+      <nav class="post-nav">
+        <a href="../last-seen-is-a-leak/"><span class="pn-label">&larr; Newer</span><span class="pn-title">The &#x27;last seen&#x27; bar is a privacy leak</span></a>
+        <a href="../what-happens-when-you-delete-your-account/" style="text-align:right"><span class="pn-label">Older &rarr;</span><span class="pn-title">What actually happens when you delete your account</span></a>
+      </nav>
+    </div>
+  </main>
+</div>
+<footer id="site-footer" class="site-footer"></footer>
+<script>
+  // Shown only when the file is opened straight from disk (file://), where ES modules cannot load.
+  if (location.protocol === "file:") {
+    document.addEventListener("DOMContentLoaded", function () {
+      var n = document.createElement("div");
+      n.className = "notice danger file-notice";
+      n.innerHTML = "<strong>Opened as a file.</strong> This app needs http(s) — browsers block JavaScript modules on <code>file://</code>, so sign-in and the header cannot run. Deploy the folder to GitHub Pages, or serve it locally.";
+      document.body.insertBefore(n, document.body.firstChild);
+    });
+  }
+</script>
+<script type="module" src="../../assets/js/shell.js"></script>
+</body>
+</html>

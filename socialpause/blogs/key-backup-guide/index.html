@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Back up your encryption key before you need it · socialpause</title>
+  <meta name="description" content="Your private key lives in one browser. Two minutes now saves a confusing afternoon later.">
+  <link rel="canonical" href="https://socialpause.github.io/blogs/key-backup-guide/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="socialpause">
+  <meta property="og:title" content="Back up your encryption key before you need it · socialpause">
+  <meta property="og:description" content="Your private key lives in one browser. Two minutes now saves a confusing afternoon later.">
+  <meta property="og:url" content="https://socialpause.github.io/blogs/key-backup-guide/">
+  <meta property="og:image" content="https://socialpause.github.io/assets/img/logo-lockup.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#17150f">
+  <link rel="icon" type="image/png" href="../../assets/img/logo-mark.png">
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+  <link rel="dns-prefetch" href="https://www.gstatic.com">
+  <link rel="stylesheet" href="../../assets/css/styles.css?v=2026.12.30.29">
+</head>
+<body data-page="blog" data-root="../../">
+<header id="site-header" class="site-header"></header>
+<div class="layout">
+  <aside id="site-sidebar" class="sidebar"></aside>
+  <main class="main">
+    <div class="page-narrow">
+      <a class="back-link" href="../">&larr; All posts</a>
+      <article class="article card">
+        <div class="post-top"><span class="tag">Guide</span><span>26 December 2026</span><span>&middot;</span><span>2 min read</span></div>
+        <h1>Back up your encryption key before you need it</h1>
+
+<p class="lede">Your private key lives in one browser. Two minutes now saves a confusing afternoon later.</p>
+
+<h2>Why the key matters</h2>
+<p>Every message you send is encrypted with a key derived from two things: your private key and the other person's public key. Your private key is stored in this browser's IndexedDB and is never uploaded anywhere. That is what makes the encryption end-to-end — and it is also why a different browser cannot read your history.</p>
+
+<h2>Back it up</h2>
+<ol>
+  <li>Open <strong>Settings</strong>.</li>
+  <li>Find the <strong>Encryption key backup</strong> card.</li>
+  <li>Press <strong>Download backup</strong>. A small JSON file called <code>socialpause-key-….json</code> lands in your downloads.</li>
+  <li>Put it somewhere you would put a spare house key: a password manager's secure notes, or an encrypted drive. Not in a public folder, not in a shared chat.</li>
+</ol>
+
+<h2>Restore it</h2>
+<p>On another browser, sign in, open Settings and press <strong>Choose file</strong> under <em>Restore key</em>. Pick the JSON file. The key is loaded locally and your history decrypts again.</p>
+
+<h2>What happens if you do not</h2>
+<p>Nothing breaks. The new browser simply generates a fresh key pair and re-publishes the public half to your profile. Messages sent after that point decrypt normally; messages sent before it do not, and show as unreadable. They still expire on schedule.</p>
+<p>If both people are online at the same time, the safest sequence is: restore the backup first, then chat.</p>
+
+<h2>Treat the file like a house key</h2>
+<p>Anyone who has that JSON file can read your messages. Do not email it to yourself, do not drop it in a group chat, and do not keep it in a cloud folder that anyone else can open.</p>
+
+      </article>
+      <nav class="post-nav">
+        <a href="../what-happens-when-you-delete-your-account/"><span class="pn-label">&larr; Newer</span><span class="pn-title">What actually happens when you delete your account</span></a>
+        <a href="../screenshots-are-forever/" style="text-align:right"><span class="pn-label">Older &rarr;</span><span class="pn-title">Encryption doesn&#x27;t stop a screenshot</span></a>
+      </nav>
+    </div>
+  </main>
+</div>
+<footer id="site-footer" class="site-footer"></footer>
+<script>
+  // Shown only when the file is opened straight from disk (file://), where ES modules cannot load.
+  if (location.protocol === "file:") {
+    document.addEventListener("DOMContentLoaded", function () {
+      var n = document.createElement("div");
+      n.className = "notice danger file-notice";
+      n.innerHTML = "<strong>Opened as a file.</strong> This app needs http(s) — browsers block JavaScript modules on <code>file://</code>, so sign-in and the header cannot run. Deploy the folder to GitHub Pages, or serve it locally.";
+      document.body.insertBefore(n, document.body.firstChild);
+    });
+  }
+</script>
+<script type="module" src="../../assets/js/shell.js"></script>
+</body>
+</html>

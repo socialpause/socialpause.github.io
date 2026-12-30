@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>What socialpause stores, line by line · socialpause</title>
+  <meta name="description" content="Every field the database holds about you, and why it is there.">
+  <link rel="canonical" href="https://socialpause.github.io/blogs/how-socialpause-handles-your-data/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="socialpause">
+  <meta property="og:title" content="What socialpause stores, line by line · socialpause">
+  <meta property="og:description" content="Every field the database holds about you, and why it is there.">
+  <meta property="og:url" content="https://socialpause.github.io/blogs/how-socialpause-handles-your-data/">
+  <meta property="og:image" content="https://socialpause.github.io/assets/img/logo-lockup.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#17150f">
+  <link rel="icon" type="image/png" href="../../assets/img/logo-mark.png">
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+  <link rel="dns-prefetch" href="https://www.gstatic.com">
+  <link rel="stylesheet" href="../../assets/css/styles.css?v=2026.12.30.29">
+</head>
+<body data-page="blog" data-root="../../">
+<header id="site-header" class="site-header"></header>
+<div class="layout">
+  <aside id="site-sidebar" class="sidebar"></aside>
+  <main class="main">
+    <div class="page-narrow">
+      <a class="back-link" href="../">&larr; All posts</a>
+      <article class="article card">
+        <div class="post-top"><span class="tag">Privacy</span><span>30 December 2026</span><span>&middot;</span><span>1 min read</span></div>
+        <h1>What socialpause stores, line by line</h1>
+
+<p class="lede">Every field the database holds about you, and why it is there.</p>
+
+<h2>Your profile document</h2>
+<ul>
+  <li><strong>username</strong> — the @handle you picked. Unique, 3–20 characters.</li>
+  <li><strong>displayName</strong> and <strong>bio</strong> — whatever you typed.</li>
+  <li><strong>avatar</strong> — one of twelve preset ids. No image upload exists.</li>
+  <li><strong>publicKey</strong> — the public half of your encryption key. Useless without the private half, which never leaves your browser.</li>
+  <li><strong>createdAt</strong> — the month you joined, shown on your profile.</li>
+</ul>
+
+<h2>Friend list and requests</h2>
+<p>Two small lists: who you accepted, and who has asked. Nothing else — no counts, no "mutual friends", no suggestions.</p>
+
+<h2>Messages</h2>
+<p>Each message is a document with the sender's id, the encrypted payload, the time it was created and the time it expires. There is no subject, no read receipt, no delivered flag.</p>
+
+<h2>What is not there</h2>
+<p>No location, no IP address, no device fingerprint, no analytics events, no online status. There is no field for any of them.</p>
+
+<h2>What you can do about it</h2>
+<p>Everything above is visible from your own profile and Settings. Export the local cache as JSON, clear it, or delete the whole account — Settings → Delete my account, confirmed with Google.</p>
+
+      </article>
+      <nav class="post-nav">
+        <a href="../friend-requests-not-follows/"><span class="pn-label">&larr; Newer</span><span class="pn-title">Friend requests, not follows</span></a>
+        <a href="../why-we-removed-the-message-timer/" style="text-align:right"><span class="pn-label">Older &rarr;</span><span class="pn-title">Why we removed the countdown from messages</span></a>
+      </nav>
+    </div>
+  </main>
+</div>
+<footer id="site-footer" class="site-footer"></footer>
+<script>
+  // Shown only when the file is opened straight from disk (file://), where ES modules cannot load.
+  if (location.protocol === "file:") {
+    document.addEventListener("DOMContentLoaded", function () {
+      var n = document.createElement("div");
+      n.className = "notice danger file-notice";
+      n.innerHTML = "<strong>Opened as a file.</strong> This app needs http(s) — browsers block JavaScript modules on <code>file://</code>, so sign-in and the header cannot run. Deploy the folder to GitHub Pages, or serve it locally.";
+      document.body.insertBefore(n, document.body.firstChild);
+    });
+  }
+</script>
+<script type="module" src="../../assets/js/shell.js"></script>
+</body>
+</html>

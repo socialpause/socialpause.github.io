@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>We removed nearby suggestions — and the location data with them · socialpause</title>
+  <meta name="description" content="socialpause no longer asks for your city, your region or your IP address. Here is what changed and why.">
+  <link rel="canonical" href="https://socialpause.github.io/blogs/we-removed-nearby-suggestions/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="socialpause">
+  <meta property="og:title" content="We removed nearby suggestions — and the location data with them · socialpause">
+  <meta property="og:description" content="socialpause no longer asks for your city, your region or your IP address. Here is what changed and why.">
+  <meta property="og:url" content="https://socialpause.github.io/blogs/we-removed-nearby-suggestions/">
+  <meta property="og:image" content="https://socialpause.github.io/assets/img/logo-lockup.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#17150f">
+  <link rel="icon" type="image/png" href="../../assets/img/logo-mark.png">
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+  <link rel="dns-prefetch" href="https://www.gstatic.com">
+  <link rel="stylesheet" href="../../assets/css/styles.css?v=2026.12.30.29">
+</head>
+<body data-page="blog" data-root="../../">
+<header id="site-header" class="site-header"></header>
+<div class="layout">
+  <aside id="site-sidebar" class="sidebar"></aside>
+  <main class="main">
+    <div class="page-narrow">
+      <a class="back-link" href="../">&larr; All posts</a>
+      <article class="article card">
+        <div class="post-top"><span class="tag">Privacy</span><span>30 December 2026</span><span>&middot;</span><span>1 min read</span></div>
+        <h1>We removed nearby suggestions — and the location data with them</h1>
+
+<p class="lede">socialpause no longer asks for your city, your region or your IP address. Here is what changed and why.</p>
+
+<h2>What the old feature did</h2>
+<p>The first version of socialpause asked a free IP lookup service for an approximate city, region and country, and showed you people in the same area under "Nearby". It sounded harmless — a coarse city is not your address.</p>
+<p>It was still a piece of your life stored on a server: where you are, updated every time you signed in, attached to your account. And it made two strangers visible to each other purely because they were in the same place.</p>
+
+<h2>What happens now</h2>
+<ul>
+  <li>No location lookup. No IP address is read, sent or stored.</li>
+  <li>The nearby section is gone from the sidebar and the chat page.</li>
+  <li>The <code>location</code> field is no longer written to your profile.</li>
+</ul>
+
+<h2>How to find people instead</h2>
+<p>Search by @username or display name from <em>Search people</em>, open the profile, and send a friend request. They have to accept before you can message — so nobody lands in your inbox just because they are in the same city.</p>
+
+<h2>What is left on your profile</h2>
+<p>A username, a display name, an optional bio, one of twelve preset avatars, the date you joined and your public encryption key. That is it.</p>
+
+      </article>
+      <nav class="post-nav">
+        <a href="../why-messages-should-expire/"><span class="pn-label">&larr; Newer</span><span class="pn-title">Why your messages should have an expiry date</span></a>
+        <a href="../friend-requests-not-follows/" style="text-align:right"><span class="pn-label">Older &rarr;</span><span class="pn-title">Friend requests, not follows</span></a>
+      </nav>
+    </div>
+  </main>
+</div>
+<footer id="site-footer" class="site-footer"></footer>
+<script>
+  // Shown only when the file is opened straight from disk (file://), where ES modules cannot load.
+  if (location.protocol === "file:") {
+    document.addEventListener("DOMContentLoaded", function () {
+      var n = document.createElement("div");
+      n.className = "notice danger file-notice";
+      n.innerHTML = "<strong>Opened as a file.</strong> This app needs http(s) — browsers block JavaScript modules on <code>file://</code>, so sign-in and the header cannot run. Deploy the folder to GitHub Pages, or serve it locally.";
+      document.body.insertBefore(n, document.body.firstChild);
+    });
+  }
+</script>
+<script type="module" src="../../assets/js/shell.js"></script>
+</body>
+</html>

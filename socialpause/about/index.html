@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="About socialpause — an ephemeral, end-to-end encrypted messaging app built as a static site.">
+  <title>About · socialpause</title>
+  <link rel="canonical" href="https://socialpause.github.io/about/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="socialpause">
+  <meta property="og:title" content="About · socialpause">
+  <meta property="og:description" content="About socialpause — an ephemeral, end-to-end encrypted messaging app built as a static site.">
+  <meta property="og:url" content="https://socialpause.github.io/about/">
+  <meta property="og:image" content="https://socialpause.github.io/assets/img/logo-lockup.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="About · socialpause">
+  <meta name="twitter:description" content="About socialpause — an ephemeral, end-to-end encrypted messaging app built as a static site.">
+  <meta name="theme-color" content="#17150f">
+  <link rel="icon" type="image/png" href="../assets/img/logo-mark.png">
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+  <link rel="dns-prefetch" href="https://www.gstatic.com">
+  <link rel="stylesheet" href="../assets/css/styles.css?v=2026.12.30.29">
+</head>
+<body data-page="about" data-root="../">
+<header id="site-header" class="site-header"></header>
+<div class="layout">
+  <aside id="site-sidebar" class="sidebar"></aside>
+  <main class="main">
+    <div class="page-narrow">
+      <div class="page-head">
+        <h1>About socialpause</h1>
+        <p>An ephemeral, end-to-end encrypted messaging app.</p>
+      </div>
+
+      <div class="card">
+        <img class="brand-lockup brand-lockup-sm" src="../assets/img/logo-lockup.png" alt="socialpause logo" width="260" height="146">
+        <h2>Why this exists</h2>
+        <p>Most chat apps keep everything forever, on servers you do not control, with an online-status bar that tells everyone when you were last here. socialpause takes the opposite route: messages are encrypted in your browser before they are sent, they expire 24 hours after being written, and there is no last-seen status at all.</p>
+        <p>The app is deliberately small. No groups, no media uploads, no follower counts — just a friend list and a private conversation.</p>
+      </div>
+
+      <div class="card">
+        <h2>Tech stack</h2>
+        <ul class="muted small" style="padding-left:18px">
+          <li><strong>Frontend:</strong> static HTML, CSS and JavaScript, hosted on GitHub Pages.</li>
+          <li><strong>Security &amp; DNS:</strong> Cloudflare in front — proxied DNS, DDoS protection, WAF rate limiting, forced HTTPS.</li>
+          <li><strong>Authentication:</strong> Firebase Auth with Google Sign-In.</li>
+          <li><strong>Database:</strong> Cloud Firestore with a TTL policy on <code>expiresAt</code> for automatic 24-hour deletion.</li>
+          <li><strong>Local caching:</strong> IndexedDB stores decrypted history on your device.</li>
+          <li><strong>Encryption:</strong> Web Crypto API — ECDH P-256 key exchange, HKDF, AES-GCM 256.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>What is stored where</h2>
+        <ul class="muted small" style="padding-left:18px">
+          <li><strong>On the server:</strong> your profile (username, display name, bio, avatar id, joined date, public key, coarse city/region), your friend list, and encrypted messages with a 24-hour expiry.</li>
+          <li><strong>Never on the server:</strong> your private key, your raw IP address, or any plaintext message.</li>
+          <li><strong>On your device only:</strong> your private key and the decrypted message cache.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>Author</h2>
+        <p>Built and maintained by the socialpause author. The full source is on GitHub — see the <code>&lt;/&gt; View Source Code</code> button in the footer.</p>
+        <p class="small muted">Questions or abuse reports go through the <a href="../contact/">contact page</a>.</p>
+      </div>
+    </div>
+  </main>
+</div>
+<footer id="site-footer" class="site-footer"></footer>
+<script type="module" src="../assets/js/shell.js?v=2026.12.30.29"></script>
+</body>
+</html>

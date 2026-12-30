@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>What your private key really is (and why the error message was right) · socialpause</title>
+  <meta name="description" content="If a message says it cannot be decrypted, it is not a bug — it is the encryption doing its job.">
+  <link rel="canonical" href="https://socialpause.github.io/blogs/what-your-private-key-really-is/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="socialpause">
+  <meta property="og:title" content="What your private key really is (and why the error message was right) · socialpause">
+  <meta property="og:description" content="If a message says it cannot be decrypted, it is not a bug — it is the encryption doing its job.">
+  <meta property="og:url" content="https://socialpause.github.io/blogs/what-your-private-key-really-is/">
+  <meta property="og:image" content="https://socialpause.github.io/assets/img/logo-lockup.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#17150f">
+  <link rel="icon" type="image/png" href="../../assets/img/logo-mark.png">
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+  <link rel="dns-prefetch" href="https://www.gstatic.com">
+  <link rel="stylesheet" href="../../assets/css/styles.css?v=2026.12.30.29">
+</head>
+<body data-page="blog" data-root="../../">
+<header id="site-header" class="site-header"></header>
+<div class="layout">
+  <aside id="site-sidebar" class="sidebar"></aside>
+  <main class="main">
+    <div class="page-narrow">
+      <a class="back-link" href="../">&larr; All posts</a>
+      <article class="article card">
+        <div class="post-top"><span class="tag">Explainer</span><span>28 December 2026</span><span>&middot;</span><span>2 min read</span></div>
+        <h1>What your private key really is (and why the error message was right)</h1>
+
+<p class="lede">If a message says it cannot be decrypted, it is not a bug — it is the encryption doing its job.</p>
+
+<h2>The key lives in one browser</h2>
+<p>When you finish setting up your profile, your browser generates a key pair. The public half goes to your profile so others can encrypt messages to you. The private half stays in this browser's IndexedDB and is never uploaded.</p>
+<p>That is what "end-to-end" means: only the device with the private key can read the messages. It also means a different browser — or the same browser after you clear your site data — cannot read them.</p>
+
+<h2>So why did I see "could not be decrypted"?</h2>
+<p>Because a message was encrypted with a key that this browser does not have. Usually one of these:</p>
+<ul>
+  <li>You signed in on a new device or a new browser.</li>
+  <li>You cleared your browser data, which wiped the stored private key.</li>
+  <li>The other person's key changed, so messages they sent before the change use a different shared secret.</li>
+</ul>
+
+<h2>What changed in the app</h2>
+<p>Previously, opening a chat on a browser without your key quietly generated a <em>new</em> key pair and re-published it — which is exactly what made older messages unreadable. Now the app stops and tells you instead: restore your key backup from Settings. It will not replace your key behind your back.</p>
+
+<h2>Back it up once</h2>
+<p>Settings → <strong>Download backup</strong> saves your private key as a small JSON file. Keep it somewhere safe — a password manager's secure notes is a good place. Anyone with that file can read your messages, so treat it like a house key.</p>
+
+<h2>Restoring</h2>
+<p>On a new browser: Settings → <strong>Choose file</strong> under <em>Restore key</em>, pick the JSON file, and your old chats decrypt again.</p>
+
+      </article>
+      <nav class="post-nav">
+        <a href="../what-your-chat-app-knows-about-you/"><span class="pn-label">&larr; Newer</span><span class="pn-title">What your chat app knows about you (even when it can&#x27;t read your messages)</span></a>
+        <a href="../small-details-that-make-chat-feel-fast/" style="text-align:right"><span class="pn-label">Older &rarr;</span><span class="pn-title">Small details that make a chat feel fast</span></a>
+      </nav>
+    </div>
+  </main>
+</div>
+<footer id="site-footer" class="site-footer"></footer>
+<script>
+  // Shown only when the file is opened straight from disk (file://), where ES modules cannot load.
+  if (location.protocol === "file:") {
+    document.addEventListener("DOMContentLoaded", function () {
+      var n = document.createElement("div");
+      n.className = "notice danger file-notice";
+      n.innerHTML = "<strong>Opened as a file.</strong> This app needs http(s) — browsers block JavaScript modules on <code>file://</code>, so sign-in and the header cannot run. Deploy the folder to GitHub Pages, or serve it locally.";
+      document.body.insertBefore(n, document.body.firstChild);
+    });
+  }
+</script>
+<script type="module" src="../../assets/js/shell.js"></script>
+</body>
+</html>
