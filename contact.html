@@ -5,7 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Contact · socialpause</title>
   <link rel="icon" type="image/png" href="assets/img/logo-mark.png">
-  <link rel="stylesheet" href="assets/css/styles.css">
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+  <link rel="dns-prefetch" href="https://www.gstatic.com">
+  <link rel="stylesheet" href="assets/css/styles.css?v=2026.12.30.10">
 </head>
 <body data-page="contact">
 <header id="site-header" class="site-header"></header>
@@ -15,7 +17,7 @@
     <div class="page-narrow">
       <div class="page-head">
         <h1>Contact &amp; account deletion</h1>
-        <p>Questions, abuse reports and account deletion requests.</p>
+        <p>Questions, abuse reports, and help if you are locked out of your account.</p>
       </div>
 
       <form id="contact-form" class="card" novalidate>
@@ -24,7 +26,7 @@
           <select id="c-type">
             <option value="General inquiry">General inquiry</option>
             <option value="Abuse report">Abuse report</option>
-            <option value="Account deletion">Account deletion request</option>
+            <option value="Account deletion">I am locked out and want my account deleted</option>
             <option value="Bug report">Bug report</option>
           </select>
         </div>
@@ -53,12 +55,17 @@
       </div>
 
       <div class="card" style="margin-top:16px">
-        <h2>What happens to a deletion request</h2>
-        <ul class="muted small" style="padding-left:18px">
-          <li>Your profile and friend entries are removed within 7 days.</li>
-          <li>Messages you sent disappear on their own within 24 hours of sending.</li>
-          <li>Your local cache is cleared by you, from Settings → Clear cache.</li>
-        </ul>
+        <h2>Deleting your account</h2>
+        <p class="muted small">You do not need to email us. If you can still sign in, delete the account yourself from
+          <a href="settings.html">Settings → Delete my account</a>. Google asks you to confirm you are the account
+          holder, then your profile, friend list and every message you sent are removed straight away.</p>
+        <div class="notice" style="margin-top:10px">
+          <strong>Why we do not delete accounts by email:</strong> anyone can send an email from any address claiming to
+          be you. Only the Google account that owns the profile can prove it is yours, so deletion always starts from
+          inside the app, signed in.
+        </div>
+        <p class="muted small" style="margin-top:10px">Locked out of your Google account? Use the form above and pick
+          “I am locked out”. We will not delete anything from an email alone — we will ask you to sign in first.</p>
       </div>
     </div>
   </main>
@@ -75,7 +82,7 @@
     });
   }
 </script>
-<script type="module" src="assets/js/shell.js"></script>
-<script type="module" src="assets/js/page-contact.js"></script>
+<script type="module" src="assets/js/shell.js?v=2026.12.30.10"></script>
+<script type="module" src="assets/js/page-contact.js?v=2026.12.30.10"></script>
 </body>
 </html>

@@ -46,7 +46,8 @@ service cloud.firestore {
         && request.resource.data.avatar.matches('^avatar-([1-9]|1[0-2])$')
         && request.resource.data.publicKey is map;
 
-      allow delete: if false;
+      // The owner can delete their own profile (account deletion, after Google re-auth).
+      allow delete: if isSelf(uid);
 
       // --- friend list (owner only) ----------------------------------------
       match /friends/{friendUid} {
@@ -70,7 +71,8 @@ service cloud.firestore {
         && request.auth.uid in request.resource.data.participants;
       allow update: if isParticipant()
         && request.resource.data.participants == resource.data.participants;
-      allow delete: if false;
+      // Either participant can remove the chat record (used when deleting an account).
+      allow delete: if isParticipant();
 
       match /messages/{msgId} {
         allow read: if isParticipant();
@@ -84,7 +86,9 @@ service cloud.firestore {
           && request.resource.data.createdAt is timestamp
           && request.resource.data.expiresAt is timestamp;
 
-        allow update, delete: if false;
+        // A sender may delete their own message (account deletion). Nobody can edit one.
+        allow delete: if isParticipant() && resource.data.senderId == request.auth.uid;
+        allow update: if false;
       }
 
       // Typing indicator — each participant writes only their own doc.

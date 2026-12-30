@@ -81,6 +81,44 @@ export async function signInWithGoogle() {
   }
 }
 
+/**
+ * Delete the signed-in user's account.
+ * The verification step is Google itself: reauthenticateWithPopup makes the person
+ * prove they control the Google account that owns this profile, before anything is deleted.
+ */
+export async function deleteMyAccount(uid) {
+  const provider = new fb.authMod.GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: "consent" });
+  await fb.authMod.reauthenticateWithPopup(fb.auth.currentUser, provider);
+
+  // messages this user sent, plus the chat records they belong to
+  const chats = await fs.getDocs(fs.query(
+    fs.collection("chats"),
+    fs.where("participants", "array-contains", uid)
+  ));
+  for (const chat of chats.docs) {
+    const msgs = await fs.getDocs(fs.collection("chats", chat.id, "messages"));
+    for (const m of msgs.docs) {
+      if (m.data().senderId === uid) {
+        await fs.deleteDoc(fs.doc("chats", chat.id, "messages", m.id));
+      }
+    }
+    await fs.deleteDoc(fs.doc("chats", chat.id));
+  }
+
+  // friend list
+  const friends = await fs.getDocs(fs.collection("users", uid, "friends"));
+  for (const f of friends.docs) {
+    await fs.deleteDoc(fs.doc("users", uid, "friends", f.id));
+  }
+
+  // profile
+  await fs.deleteDoc(fs.doc("users", uid));
+
+  // the Google account link itself
+  await fb.authMod.deleteUser(fb.auth.currentUser);
+}
+
 /** Surfaces an error left behind by the redirect flow, if any. */
 export async function checkRedirectError() {
   if (!fb.authMod || typeof fb.authMod.getRedirectResult !== "function") return null;

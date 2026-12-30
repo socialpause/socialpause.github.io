@@ -208,6 +208,26 @@ python3 -m http.server 8080
 - `404.html` is self-contained (inline CSS) and works out the site root at runtime, so it
   works on both `<user>.github.io` and `<user>.github.io/<repo>/`.
 
+## Deleting an account (verified, not by email)
+
+Deletion is **self-service and verified by Google**, never by an email request:
+
+1. Settings → **Delete my account** → type your username.
+2. `reauthenticateWithPopup(GoogleAuthProvider)` opens Google's consent screen. That popup is the
+   verification: only the person who owns the Google account can pass it.
+3. On success the app deletes, in order: the messages you sent, the chat records you are in,
+   your friend list, your profile document, and finally the Firebase Auth user
+   (`deleteUser`). The local cache and private key are wiped from the browser.
+
+`firestore.rules` was widened just enough for this: the owner may delete `users/{uid}`, a sender
+may delete their own message, and either participant may delete a chat record. Nobody can edit
+a message.
+
+An email saying "please delete my account" proves nothing — anyone can send one from any
+address — so `contact.html` explains this and routes people to Settings. The contact form is
+only for someone who is locked out of their Google account, and even then nothing is deleted
+until they verify.
+
 ## Logging out
 
 There is no logout button in the header or on the homepage. To log out: **Settings → Log out**,
@@ -253,3 +273,43 @@ The old `blog.html` at the site root redirects to `blogs/`.
 To add a post: copy any folder under `blogs/`, change the slug, edit the `<title>`, `<h1>` and
 the body, then add a card to `blogs/index.html` (or re-run `make-blog.py`, which regenerates the
 whole section from the `POSTS` list at the top).
+
+## CDN and caching
+
+What is already in place:
+
+| Piece | Where it is served from |
+| --- | --- |
+| HTML, CSS, JS, SVG avatars, images | GitHub Pages (Fastly CDN) behind **Cloudflare** |
+| Firebase SDK (`firebase-app.js`, `firebase-auth.js`, `firebase-firestore.js`) | `www.gstatic.com` — Google's CDN |
+| Fonts | none — the site uses the system font stack, so zero font requests |
+
+Speed details baked into the pages:
+
+- `preconnect` + `dns-prefetch` to `www.gstatic.com` on every page, so the TLS handshake for the
+  SDK starts while the page is still parsing.
+- `modulepreload` for the three Firebase modules on `index.html`, `chat/index.html` and
+  `setup.html` — the pages people hit first — so sign-in does not wait on a cold module fetch.
+- Every stylesheet and script URL carries `?v=<build>` (the `build` value in `assets/js/config.js`).
+  Bump the build and browsers pick up the new file on the next load instead of running a stale one.
+- Images were resized for their display size: `logo-lockup.png` 640 px wide (56 KB, was 134 KB),
+  `logo-mark.png` 128 px (8 KB, was 22 KB).
+- Avatars are small SVGs (8–16 KB each) and only the ones actually shown are requested.
+
+### Cloudflare cache rules (recommended)
+
+In the Cloudflare dashboard for the domain → **Caching → Cache Rules**:
+
+1. **Cache everything under `/assets/` for a year**
+   - When: URI Path starts with `/assets/`
+   - Then: Edge TTL → *Override origin* → 1 year; Browser TTL → *Override origin* → 1 year.
+   - Safe because every asset URL is versioned with `?v=<build>`.
+2. **Do not cache HTML**
+   - When: URI Path ends with `.html` OR URI Path ends with `/`
+   - Then: Bypass cache. (HTML is small and must stay fresh for redirects and auth state.)
+
+Also turn on **Speed → Optimization → Brotli** and **Early Hints**; both are one switch and free.
+
+If you later move the assets to their own CDN (jsDelivr can serve a public GitHub repo:
+`https://cdn.jsdelivr.net/gh/<user>/<repo>@<tag>/assets/...`), only the paths in the HTML heads
+and `shell.js` would need to change — everything is relative right now.

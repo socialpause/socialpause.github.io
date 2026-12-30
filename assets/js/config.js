@@ -29,7 +29,7 @@ export const APP_CONFIG = {
   rateLimitPerMinute: 10,
   messageTtlHours: 24,
   // Shown in the footer so users can confirm which build they are on.
-  build: "2026.12.30.9"
+  build: "2026.12.30.10"
 };
 
 export function isConfigured() {

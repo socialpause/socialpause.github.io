@@ -1,8 +1,8 @@
 // Settings page — cache export/clear, key backup/restore, theme, logout.
 
 import { state, authReady, toast } from "./shell.js";
-import { signOutUser, getLocalPrivateKey, saveLocalPrivateKey, fs } from "./firebase.js";
-import { idbGetAll, idbClear } from "./idb.js";
+import { signOutUser, getLocalPrivateKey, saveLocalPrivateKey, fs, deleteMyAccount } from "./firebase.js";
+import { idbGetAll, idbClear, idbDelete } from "./idb.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -39,6 +39,9 @@ async function boot() {
 
   $("settings-body").classList.remove("hidden");
   refreshCacheCount();
+
+  const myUid = st.user.uid;
+  const myUsername = (st.profile.username || "").toLowerCase();
 
   $("theme-btn").addEventListener("click", () => {
     const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
@@ -93,9 +96,57 @@ async function boot() {
     e.target.value = "";
   });
 
+  // --- delete account: type your username, then Google asks you to confirm ---
+  const dModal = $("delete-modal");
+  const dInput = $("delete-username");
+  const dConfirm = $("delete-confirm");
+  const dError = $("delete-error");
+
+  const closeDelete = () => { dModal.classList.add("hidden"); dInput.value = ""; dConfirm.disabled = true; dError.classList.add("hidden"); };
+
+  $("delete-account").addEventListener("click", () => {
+    dModal.classList.remove("hidden");
+    dInput.value = "";
+    dConfirm.disabled = true;
+    dError.classList.add("hidden");
+    setTimeout(() => dInput.focus(), 60);
+  });
+  $("delete-cancel").addEventListener("click", closeDelete);
+  dModal.addEventListener("click", (e) => { if (e.target === dModal) closeDelete(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !dModal.classList.contains("hidden")) closeDelete(); });
+
+  dInput.addEventListener("input", () => {
+    dConfirm.disabled = dInput.value.trim().replace(/^@/, "").toLowerCase() !== myUsername;
+  });
+
+  dConfirm.addEventListener("click", async () => {
+    dConfirm.disabled = true;
+    dConfirm.textContent = "Waiting for Google…";
+    dError.classList.add("hidden");
+    try {
+      await deleteMyAccount(myUid);
+      // wipe the local copy too
+      await idbClear("messages").catch(() => {});
+      await idbDelete("meta", "privkey:" + myUid).catch(() => {});
+      location.href = "index.html";
+    } catch (e) {
+      const code = e && e.code ? e.code : "";
+      const msg = code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request"
+        ? "The Google confirmation window was closed, so nothing was deleted."
+        : code === "auth/requires-recent-login"
+          ? "Google wants a fresh sign-in. Log out, sign in again, then retry."
+          : "Could not delete the account: " + (e.message || code || e);
+      dError.textContent = msg;
+      dError.classList.remove("hidden");
+      dConfirm.textContent = "Delete forever";
+      dConfirm.disabled = false;
+      console.error(e);
+    }
+  });
+
   // Logging out is deliberately a two-step thing: open the dialog, type your username.
   const modal = $("logout-modal");
-  const username = st.profile.username || "";
+  const username = myUsername;
   const confirmBtn = $("logout-confirm");
   const input = $("logout-username");
   const err = $("logout-error");

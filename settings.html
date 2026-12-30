@@ -5,7 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Settings · socialpause</title>
   <link rel="icon" type="image/png" href="assets/img/logo-mark.png">
-  <link rel="stylesheet" href="assets/css/styles.css">
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+  <link rel="dns-prefetch" href="https://www.gstatic.com">
+  <link rel="stylesheet" href="assets/css/styles.css?v=2026.12.30.10">
 </head>
 <body data-page="settings">
 <header id="site-header" class="site-header"></header>
@@ -81,10 +83,10 @@
           <h2>Account</h2>
           <div class="settings-row">
             <div>
-              <div class="sr-label">Delete account</div>
-              <div class="sr-desc">Send a deletion request from the contact page.</div>
+              <div class="sr-label">Delete my account</div>
+              <div class="sr-desc">Deletes your profile, friend list and the messages you sent. Google will ask you to confirm first.</div>
             </div>
-            <a class="btn btn-sm" href="contact.html?type=deletion">Request deletion</a>
+            <button class="btn btn-sm btn-danger" id="delete-account" type="button">Delete account</button>
           </div>
           <div class="settings-row">
             <div>
@@ -92,6 +94,20 @@
               <div class="sr-desc">Sign out of this browser — you will have to confirm it</div>
             </div>
             <button class="btn btn-sm btn-danger" id="logout" type="button">Log out</button>
+          </div>
+        </div>
+
+        <div class="modal hidden" id="delete-modal" role="dialog" aria-modal="true" aria-labelledby="delete-title">
+          <div class="modal-card">
+            <h2 id="delete-title">Delete your account?</h2>
+            <p class="muted small">This removes your profile, your friend list and every message you sent. It cannot be undone. Google will ask you to confirm you are the account holder before anything is deleted.</p>
+            <p class="muted small">Type your username to continue.</p>
+            <input type="text" id="delete-username" placeholder="your_username" autocomplete="off" spellcheck="false" aria-label="Type your username to confirm">
+            <p class="err hidden" id="delete-error"></p>
+            <div class="modal-actions">
+              <button class="btn" id="delete-cancel" type="button">Keep my account</button>
+              <button class="btn btn-danger" id="delete-confirm" type="button" disabled>Delete forever</button>
+            </div>
           </div>
         </div>
 
@@ -123,7 +139,7 @@
     });
   }
 </script>
-<script type="module" src="assets/js/shell.js"></script>
-<script type="module" src="assets/js/page-settings.js"></script>
+<script type="module" src="assets/js/shell.js?v=2026.12.30.10"></script>
+<script type="module" src="assets/js/page-settings.js?v=2026.12.30.10"></script>
 </body>
 </html>
