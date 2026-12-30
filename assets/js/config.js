@@ -20,7 +20,9 @@ export const APP_CONFIG = {
   // Leave empty to hide the pinned chat until you set it.
   authorUid: "",
   // Public repo shown by the "</> View Source Code" footer button.
-  repoUrl: "https://github.com/your-username/socialpause",
+  repoUrl: "https://github.com/socialpause/socialpause.github.io",
+  // Public site URL — used by sitemap.xml, robots.txt and the canonical/OG tags in every page.
+  siteUrl: "https://socialpause.github.io/",
   // Free IP lookup used for coarse "nearby" suggestions (no raw IP is stored).
   ipLookupUrl: "https://ipapi.co/json/",
   // Message limits
@@ -29,7 +31,7 @@ export const APP_CONFIG = {
   rateLimitPerMinute: 10,
   messageTtlHours: 24,
   // Shown in the footer so users can confirm which build they are on.
-  build: "2026.12.30.10"
+  build: "2026.12.30.11"
 };
 
 export function isConfigured() {

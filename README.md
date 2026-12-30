@@ -313,3 +313,68 @@ Also turn on **Speed → Optimization → Brotli** and **Early Hints**; both are
 If you later move the assets to their own CDN (jsDelivr can serve a public GitHub repo:
 `https://cdn.jsdelivr.net/gh/<user>/<repo>@<tag>/assets/...`), only the paths in the HTML heads
 and `shell.js` would need to change — everything is relative right now.
+
+## Go-live checklist — socialpause.github.io
+
+The site is set up for a GitHub Pages **user site**: the repository must be named
+`socialpause.github.io` (owner: the GitHub account `socialpause`), and the site lives at the
+root — `https://socialpause.github.io/`.
+
+### A. GitHub Pages
+
+1. Create the repository `socialpause.github.io` on GitHub (public).
+2. Upload everything **inside** this folder to the repository root — so `index.html` sits at the
+   repo root, not inside a `socialpause/` folder.
+3. Repository → **Settings → Pages → Source: Deploy from a branch → `main` / `/ (root)` → Save**.
+4. Wait 1–2 minutes, then open <https://socialpause.github.io/>.
+5. `https://socialpause.github.io/chat/` should open the chat page (it redirects to sign-in if
+   you are logged out).
+
+### B. Firebase console (project `socialpause-c394a`)
+
+| Step | Where | What |
+| --- | --- | --- |
+| 1 | Authentication → Sign-in method | **Google → Enable**, pick a support email, Save |
+| 2 | Authentication → Settings → **Authorized domains** | **Add domain → `socialpause.github.io`** (also keep `localhost` for testing) |
+| 3 | Firestore Database | Create database → production mode → nearest region |
+| 4 | Firestore → **Rules** | Paste `firestore.rules` → Publish |
+| 5 | Firestore → **Time-to-live** | Create policy → collection group `messages`, timestamp field `expiresAt` |
+
+Without step 2 the sign-in button fails with `auth/unauthorized-domain` — the app prints that
+code under the button, and the fix is exactly this list.
+
+### C. Indexing (Google)
+
+1. Open <https://search.google.com/search-console> → **Add property** → *URL prefix* →
+   `https://socialpause.github.io/`.
+2. Verify. Easiest: **HTML tag** — copy the `<meta name="google-site-verification" ...>` tag and
+   paste it into the `<head>` of `index.html` (one line, right after `<title>`). Then press Verify.
+   (Alternative: upload the `google….html` file they give you to the repo root.)
+3. In Search Console → **Sitemaps** → enter `sitemap.xml` → Submit. It reads
+   `https://socialpause.github.io/sitemap.xml`.
+4. **URL Inspection** → paste `https://socialpause.github.io/` → **Request indexing** (do the same
+   for `/blogs/`). Repeat for new posts after you publish them.
+5. Optional: <https://www.bing.com/webmasters> — you can import the site straight from Google
+   Search Console, and submit the same sitemap.
+
+Already in the files: `sitemap.xml` (17 URLs), `robots.txt` (points at the sitemap), a
+`<link rel="canonical">` on every public page, Open Graph + Twitter cards for link previews, and
+`noindex` on the private pages (`chat/`, `setup.html`, `profile.html`, `settings.html`, `404.html`).
+
+### D. Optional — Cloudflare
+
+Only needed if you later put a custom domain in front of the GitHub Pages site. Steps are in the
+"CDN and caching" section above.
+
+## What the site talks to (every external service)
+
+| Service | What for | Key needed? |
+| --- | --- | --- |
+| Firebase Authentication (Google) | sign-in | no — the web config in `config.js` is enough |
+| Cloud Firestore | profiles, friend lists, encrypted messages | no |
+| `www.gstatic.com` | loads the Firebase SDK (Google's CDN) | no |
+| `ipapi.co` | city/region for "nearby people" (optional, fails quietly) | no |
+| Formspree (`formspree.io/f/mgayqwpy`) | the contact form | no |
+| Google Search Console | indexing | verification tag only |
+
+There is no other API, no backend of ours, no analytics and no fonts to load.
