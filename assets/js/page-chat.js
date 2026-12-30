@@ -33,6 +33,7 @@ let typingTimer = null;
 let lastTypingWrite = 0;
 let messages = [];
 let editingId = null;
+let replyTo = null;   // { id, text, senderId } — the message we are answering
 let firstSnapshot = true;
 let peopleUnsubs = [];
 let notifyOn = false;
@@ -336,22 +337,30 @@ function renderMessages() {
       fresh ? "msg-new" : ""
     ].filter(Boolean).join(" ");
 
-    const actions = mine
-      ? `<div class="msg-side">
+    const actions = `<div class="msg-side">
            <button class="msg-more" type="button" data-more="${esc(m.id)}" aria-label="Message options">⋯</button>
            <div class="msg-menu" data-menu="${esc(m.id)}" hidden>
-             <button type="button" data-act="edit" data-id="${esc(m.id)}">Edit</button>
-             <button type="button" data-act="unsend" data-id="${esc(m.id)}">Unsend</button>
+             <button type="button" data-act="reply" data-id="${esc(m.id)}">Reply</button>
+             ${mine ? `<button type="button" data-act="edit" data-id="${esc(m.id)}">Edit</button>
+             <button type="button" data-act="unsend" data-id="${esc(m.id)}">Unsend</button>` : ""}
            </div>
-         </div>`
+         </div>`;
+
+    const quoted = m.reply
+      ? `<span class="msg-reply"><span class="mr-who">${m.reply.s === myUid() ? "You" : esc(peer ? peer.displayName : "them")}</span>${esc(m.reply.t)}</span>`
       : "";
+
+    const meta = m.pending
+      ? `<span class="msg-meta pending">Sending…</span>`
+      : `<span class="msg-meta">${timeLabel(m.createdAt)}${m.editedAt ? " · edited" : ""}<span class="msg-exp" data-exp="${m.expiresAt || 0}">${expiryLabel(m.expiresAt || 0)}</span></span>`;
 
     return `${divider}<div class="msg-row ${mine ? "mine" : "theirs"}" data-id="${esc(m.id)}">
         ${avatar}
         ${actions}
         <div class="${cls}" data-exp="${m.expiresAt || 0}">
+          ${quoted}
           <span class="msg-text">${esc(m.text)}</span>
-          ${groupedBottom ? "" : `<span class="msg-meta">${timeLabel(m.createdAt)}${m.editedAt ? " · edited" : ""}</span>`}
+          ${groupedBottom ? "" : meta}
         </div>
       </div>`;
   }).join("");
@@ -360,6 +369,10 @@ function renderMessages() {
 
 function tickExpiry() {
   updateRateStatus();
+  document.querySelectorAll(".msg-exp").forEach((el) => {
+    const exp = Number(el.dataset.exp || 0);
+    if (exp) el.textContent = expiryLabel(exp);
+  });
 }
 
 function showKeyWarning() {
@@ -481,9 +494,23 @@ async function openChat(uid) {
 
       const cached = await idbGet("messages", d.id);
       let text = cached?.text;
+      let reply = cached?.reply || null;
       if (text == null) {
         try {
-          text = await decryptText(sharedKey, JSON.parse(data.payload));
+          const plain = await decryptText(sharedKey, JSON.parse(data.payload));
+          // messages from this build are a small JSON envelope { v:2, t, r } so a reply
+          // can carry the quoted text inside the same ciphertext; older ones are plain text
+          try {
+            const env = JSON.parse(plain);
+            if (env && typeof env === "object" && typeof env.t === "string") {
+              text = env.t;
+              reply = env.r && typeof env.r === "object" ? env.r : null;
+            } else {
+              text = plain;
+            }
+          } catch (e) {
+            text = plain;
+          }
         } catch (e) {
           text = "This message was encrypted with a key this browser does not have. Restore your key backup from Settings to read it.";
         }
@@ -492,6 +519,7 @@ async function openChat(uid) {
           chatId,
           senderId: data.senderId,
           text,
+          reply,
           createdAt: data.createdAt?.toMillis?.() || now,
           expiresAt
         });
@@ -500,6 +528,7 @@ async function openChat(uid) {
         id: d.id,
         senderId: data.senderId,
         text,
+        reply,
         createdAt: data.createdAt?.toMillis?.() || now,
         expiresAt,
         editedAt: data.editedAt?.toMillis?.() || 0
@@ -556,11 +585,11 @@ async function sendMessage() {
   const btn = $("send-btn");
   btn.disabled = true;
   try {
-    const payload = JSON.stringify(await encryptText(sharedKey, text));
     const now = Date.now();
 
     // editing an existing message: rewrite the ciphertext in place
     if (editingId) {
+      const payload = JSON.stringify(await encryptText(sharedKey, text));
       await fs.updateDoc(fs.doc("chats", chatId, "messages", editingId), {
         payload,
         editedAt: fs.serverTimestamp()
@@ -577,6 +606,21 @@ async function sendMessage() {
       updateCounter();
       return;
     }
+
+    // a reply carries the quoted text inside the same ciphertext
+    const env = { v: 2, t: text };
+    if (replyTo) env.r = { id: replyTo.id, t: replyTo.text.slice(0, 140), s: replyTo.senderId };
+    const payload = JSON.stringify(await encryptText(sharedKey, JSON.stringify(env)));
+
+    // optimistic bubble: shows "Sending…" until the write lands
+    const tempId = "tmp-" + now + "-" + Math.random().toString(36).slice(2, 7);
+    const pending = {
+      id: tempId, senderId: myUid(), text,
+      reply: replyTo ? { id: replyTo.id, t: replyTo.text.slice(0, 140), s: replyTo.senderId } : null,
+      createdAt: now, expiresAt: now + TTL_MS, pending: true
+    };
+    messages.push(pending);
+    renderMessages();
 
     const ref = await fs.addDoc(fs.collection("chats", chatId, "messages"), {
       senderId: myUid(),
@@ -595,9 +639,15 @@ async function sendMessage() {
       chatId,
       senderId: myUid(),
       text,
+      reply: pending.reply,
       createdAt: now,
       expiresAt: now + TTL_MS
     });
+
+    const i = messages.findIndex((m) => m.id === tempId);
+    if (i >= 0) { messages[i].id = ref.id; messages[i].pending = false; }
+    clearReply();
+    renderMessages();
 
     recordSend();
     input.value = "";
@@ -606,17 +656,38 @@ async function sendMessage() {
     clearTyping();
   } catch (e) {
     console.error(e);
-    toast("Message not sent: " + (e.message || e.code || e));
+    messages = messages.filter((m) => !m.pending);
+    renderMessages();
+    if (!input.value) input.value = text;
+    updateCounter();
+    toast("Message not sent — " + (e.code || e.message || e) + ". Your text is back in the box.");
   } finally {
     btn.disabled = false;
     input.focus();
   }
 }
 
+// ---------- reply -----------------------------------------------------------
+function startReply(id) {
+  const m = messages.find((x) => x.id === id);
+  if (!m || m.pending) return;
+  replyTo = { id: m.id, text: m.text, senderId: m.senderId };
+  $("reply-quote").innerHTML = `<span class="mr-who">${m.senderId === myUid() ? "You" : esc(peer ? peer.displayName : "them")}</span>${esc(m.text.slice(0, 120))}`;
+  $("reply-bar").classList.remove("hidden");
+  closeAllMenus();
+  $("msg-input").focus();
+}
+
+function clearReply() {
+  replyTo = null;
+  $("reply-bar").classList.add("hidden");
+}
+
 // ---------- edit / unsend ---------------------------------------------------
 function startEditing(id) {
   const m = messages.find((x) => x.id === id);
   if (!m || m.senderId !== myUid()) return;
+  clearReply();
   editingId = id;
   const input = $("msg-input");
   input.value = m.text;
@@ -732,6 +803,7 @@ async function boot() {
     const act = e.target.closest("[data-act]");
     if (act) {
       const id = act.dataset.id;
+      if (act.dataset.act === "reply") startReply(id);
       if (act.dataset.act === "edit") startEditing(id);
       if (act.dataset.act === "unsend") unsendMessage(id);
     }
@@ -742,8 +814,10 @@ async function boot() {
   });
 
   $("edit-cancel").addEventListener("click", () => { stopEditing(); $("msg-input").focus(); });
+  $("reply-cancel").addEventListener("click", () => { clearReply(); $("msg-input").focus(); });
   $("msg-input").addEventListener("keydown", (e) => {
     if (e.key === "Escape" && editingId) { e.preventDefault(); stopEditing(); }
+    if (e.key === "Escape" && replyTo) { e.preventDefault(); clearReply(); }
   });
 
   $("msg-input").addEventListener("input", () => {

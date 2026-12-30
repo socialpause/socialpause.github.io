@@ -6,7 +6,7 @@
 import { APP_CONFIG, isConfigured } from "./config.js";
 import {
   initFirebase, fb, waitAuth, onAuthChange, signOutUser,
-  getMyProfile, getFriends, getIncomingRequests,
+  getMyProfile, getFriends, getIncomingRequests, hasSentRequest, cancelFriendRequest,
   acceptFriendRequest, declineFriendRequest, findUserByUsername
 } from "./firebase.js";
 
@@ -182,7 +182,7 @@ function headerHtml() {
   return `
     <button class="btn btn-icon back-btn" id="back-btn" type="button" aria-label="Go back" hidden>${ICON.back}</button>
     <button class="btn btn-icon sidebar-toggle" id="sidebar-toggle" aria-label="Toggle menu">${ICON.menu}</button>
-    <a class="brand" href="${ROOT}index/?stay=1">${ICON.logo}<span>${esc(APP_CONFIG.appName)}</span></a>
+    <a class="brand" href="${ROOT}?stay=1">${ICON.logo}<span>${esc(APP_CONFIG.appName)}</span></a>
     <div class="header-actions">
       <button class="btn btn-icon winter-btn" id="winter-toggle" type="button" aria-label="Toggle winter theme" title="Winter theme">${ICON.snow}</button>
       <button class="btn btn-icon" id="theme-toggle" aria-label="Toggle theme">${document.documentElement.getAttribute("data-theme") === "dark" ? ICON.sun : ICON.moon}</button>
@@ -203,37 +203,55 @@ function headerHtml() {
 }
 
 function sidebarHtml() {
-  const links = [
-    { page: "home", href: `${ROOT}index/?stay=1`, label: "Home", icon: ICON.home },
+  const main = [
+    { page: "home", href: `${ROOT}?stay=1`, label: "Home", icon: ICON.home },
     { page: "chat", href: `${ROOT}chat/`, label: "Chat", icon: ICON.chat },
     { page: "search", href: `${ROOT}search/`, label: "Search people", icon: ICON.search },
-    { page: "chess", href: `${ROOT}chess/`, label: "Chess", icon: ICON.chess },
+    { page: "chess", href: `${ROOT}chess/`, label: "Chess", icon: ICON.chess }
+  ];
+  const you = [
     { page: "profile", href: `${ROOT}profile/`, label: "Profile", icon: ICON.user },
     { page: "settings", href: `${ROOT}settings/`, label: "Settings", icon: ICON.gear }
   ];
-  const nav = links.map((l) => `<a class="side-link${l.page === PAGE ? " active" : ""}" href="${l.href}"${l.page === PAGE ? ' aria-current="page"' : ""}>${l.icon}${l.label}</a>`).join("");
+  const link = (l) => `<a class="side-link${l.page === PAGE ? " active" : ""}" href="${l.href}"${l.page === PAGE ? ' aria-current="page"' : ""}>${l.icon}${l.label}</a>`;
 
   const pinned = (APP_CONFIG.authorUid || APP_CONFIG.authorUsername)
-    ? `<div class="side-title">Pinned</div>
-       <a class="side-person" id="pinned-author" href="${ROOT}profile/">
-         <img class="avatar avatar-28" src="${avatarUrl("avatar-9")}" alt="">
-         <span class="sp-text"><span class="sp-name">Message the Author</span><span class="sp-sub">@${esc(APP_CONFIG.authorUsername || "")}</span></span>
-       </a>`
+    ? `<div class="side-group">
+         <div class="side-title">Pinned</div>
+         <a class="side-person" id="pinned-author" href="${ROOT}profile/">
+           <img class="avatar avatar-28" src="${avatarUrl("avatar-9")}" alt="">
+           <span class="sp-text"><span class="sp-name">Message the Author</span><span class="sp-sub">@${esc(APP_CONFIG.authorUsername || "")}</span></span>
+         </a>
+       </div>`
     : "";
 
+  const p = state.profile;
+  const account = p
+    ? `<a class="side-account" href="${ROOT}profile/" title="Your profile">
+         <img class="avatar avatar-32" src="${avatarUrl(p.avatar)}" alt="">
+         <span class="sp-text"><span class="sp-name">${esc(p.displayName)}</span><span class="sp-sub">@${esc(p.username)}</span></span>
+       </a>`
+    : `<div class="side-account side-account-empty"><span class="sp-sub">Not signed in</span></div>`;
+
   return `
-    <div class="sidebar-top">
-      <span class="side-title" style="margin:0">Navigate</span>
-      <button class="sidebar-close" id="sidebar-close" type="button" aria-label="Close sidebar" title="Close sidebar">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
-      </button>
-    </div>
-    ${nav}
+    <nav class="side-group" aria-label="Menu">
+      <div class="side-title">Menu</div>
+      ${main.map(link).join("")}
+    </nav>
+    <nav class="side-group" aria-label="You">
+      <div class="side-title">You</div>
+      ${you.map(link).join("")}
+    </nav>
     ${pinned}
-    <div class="side-title">Requests</div>
-    <div id="side-requests"><div class="side-empty">Sign in to see friend requests.</div></div>
-    <div class="side-title">Friends</div>
-    <div id="side-friends"><div class="side-empty">Sign in to see friends.</div></div>`;
+    <div class="side-group">
+      <div class="side-title">Requests</div>
+      <div id="side-requests"><div class="side-empty">Sign in to see friend requests.</div></div>
+    </div>
+    <div class="side-group">
+      <div class="side-title">Friends</div>
+      <div id="side-friends"><div class="side-empty">Sign in to see friends.</div></div>
+    </div>
+    ${account}`;
 }
 
 function footerHtml() {
@@ -260,7 +278,7 @@ function footerHtml() {
 function buildBottomNav() {
   if (document.querySelector(".bottom-nav")) return;
   const items = [
-    { page: "home", href: `${ROOT}index/?stay=1`, label: "Home", icon: ICON.home },
+    { page: "home", href: `${ROOT}?stay=1`, label: "Home", icon: ICON.home },
     { page: "search", href: `${ROOT}search/`, label: "Search", icon: ICON.search },
     { page: "chat", href: `${ROOT}chat/`, label: "Chat", icon: ICON.chat },
     { page: "chess", href: `${ROOT}chess/`, label: "Chess", icon: ICON.chess },
@@ -368,19 +386,20 @@ function wireHeader() {
   }
 
   const toggle = document.getElementById("sidebar-toggle");
-  if (toggle) toggle.addEventListener("click", () => document.body.classList.toggle("sidebar-open"));
+  if (toggle) toggle.addEventListener("click", () => {
+    if (window.matchMedia("(max-width: 900px)").matches) {
+      document.body.classList.toggle("sidebar-open");
+    } else {
+      const collapsed = document.body.classList.toggle("sidebar-collapsed");
+      try { localStorage.setItem("sp-sidebar", collapsed ? "closed" : "open"); } catch (e) { /* ignore */ }
+    }
+  });
 
   const closeSidebar = document.getElementById("sidebar-close");
   if (closeSidebar) closeSidebar.addEventListener("click", () => {
     document.body.classList.remove("sidebar-open");
     document.body.classList.add("sidebar-collapsed");
     try { localStorage.setItem("sp-sidebar", "closed"); } catch (e) { /* ignore */ }
-  });
-
-  const openSidebar = document.getElementById("sidebar-open");
-  if (openSidebar) openSidebar.addEventListener("click", () => {
-    document.body.classList.remove("sidebar-collapsed");
-    try { localStorage.setItem("sp-sidebar", "open"); } catch (e) { /* ignore */ }
   });
 
   // close the sidebar the moment any link is used (including bottom-nav → chat/),
@@ -446,6 +465,45 @@ async function renderSidebarLists() {
     requestsBox.innerHTML = '<div class="side-empty">Could not load requests.</div>';
   }
 
+  // --- requests you sent, still waiting ---
+  try {
+    let outgoing = [];
+    try { outgoing = JSON.parse(localStorage.getItem("sp-outgoing") || "[]"); } catch (e) { outgoing = []; }
+    if (outgoing.length) {
+      const still = [];
+      for (const uid of outgoing) {
+        const pending = await hasSentRequest(state.user.uid, uid).catch(() => false);
+        if (pending) still.push(uid);
+      }
+      if (still.length !== outgoing.length) {
+        try { localStorage.setItem("sp-outgoing", JSON.stringify(still)); } catch (e) { /* ignore */ }
+      }
+      if (still.length) {
+        const profiles = (await Promise.all(still.map((id) => getMyProfile(id).catch(() => null)))).filter(Boolean);
+        requestsBox.innerHTML += profiles.map((u) => `
+          <div class="side-request waiting" data-uid="${esc(u.uid)}">
+            <a class="side-person" href="${ROOT}profile/?u=${encodeURIComponent(u.uid)}">
+              <img class="avatar avatar-28" src="${avatarUrl(u.avatar)}" alt="">
+              <span class="sp-text"><span class="sp-name">${esc(u.displayName)}</span><span class="sp-sub">Waiting for them to accept</span></span>
+            </a>
+            <div class="side-request-actions">
+              <button class="btn btn-sm" data-cancel-request="${esc(u.uid)}" type="button">Cancel</button>
+            </div>
+          </div>`).join("");
+        requestsBox.querySelectorAll("[data-cancel-request]").forEach((b) => b.addEventListener("click", async () => {
+          b.disabled = true;
+          try {
+            await cancelFriendRequest(state.user.uid, b.dataset.cancelRequest);
+            const left = JSON.parse(localStorage.getItem("sp-outgoing") || "[]").filter((x) => x !== b.dataset.cancelRequest);
+            localStorage.setItem("sp-outgoing", JSON.stringify(left));
+            toast("Request cancelled.");
+            renderSidebarLists();
+          } catch (e) { toast("Could not cancel: " + (e.code || e.message)); b.disabled = false; }
+        }));
+      }
+    }
+  } catch (e) { /* outgoing list is best-effort */ }
+
   // --- friends ---
   try {
     const ids = await getFriends(state.user.uid);
@@ -510,12 +568,12 @@ async function boot() {
   if (!isConfigured()) {
     if (header) header.innerHTML = `
       <button class="btn btn-icon sidebar-toggle" id="sidebar-toggle" aria-label="Toggle menu">${ICON.menu}</button>
-      <a class="brand" href="${ROOT}index/?stay=1">${ICON.logo}<span>${esc(APP_CONFIG.appName)}</span></a>
+      <a class="brand" href="${ROOT}?stay=1">${ICON.logo}<span>${esc(APP_CONFIG.appName)}</span></a>
       <div class="header-actions">
         <button class="btn btn-icon" id="theme-toggle" aria-label="Toggle theme">${document.documentElement.getAttribute("data-theme") === "dark" ? ICON.sun : ICON.moon}</button>
       </div>`;
     if (sidebar) sidebar.innerHTML = `<div class="side-title">Navigate</div>
-      <a class="side-link" href="${ROOT}index/">${ICON.home}Home</a>
+      <a class="side-link" href="${ROOT}./">${ICON.home}Home</a>
       <a class="side-link" href="${ROOT}about/">${ICON.user}About</a>
       <a class="side-link" href="${ROOT}faq/">${ICON.chat}FAQ</a>`;
     wireHeader();
@@ -542,20 +600,12 @@ async function boot() {
   }
 
   if (header) header.innerHTML = headerHtml();
+  if (sidebar) sidebar.innerHTML = sidebarHtml();
   wireHeader();
   initMotion();
   buildBottomNav();
 
   try { if (localStorage.getItem("sp-sidebar") === "closed") document.body.classList.add("sidebar-collapsed"); } catch (e) { /* ignore */ }
-  if (!document.getElementById("sidebar-open")) {
-    const reopen = document.createElement("button");
-    reopen.id = "sidebar-open";
-    reopen.className = "sidebar-open-btn";
-    reopen.type = "button";
-    reopen.setAttribute("aria-label", "Open sidebar");
-    reopen.innerHTML = ICON.menu;
-    document.body.appendChild(reopen);
-  }
   try { sessionStorage.setItem(LAST_KEY, location.pathname + location.search); } catch (e) { /* ignore */ }
   state.ready = true;
   resolveReady(state);

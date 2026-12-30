@@ -10,7 +10,7 @@
   <link rel="icon" type="image/png" href="../assets/img/logo-mark.png">
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
   <link rel="dns-prefetch" href="https://www.gstatic.com">
-  <link rel="stylesheet" href="../assets/css/styles.css?v=2026.12.30.24">
+  <link rel="stylesheet" href="../assets/css/styles.css?v=2026.12.30.28">
 </head>
 <body data-page="settings" data-root="../">
 <header id="site-header" class="site-header"></header>
@@ -30,6 +30,58 @@
       </div>
 
       <div id="settings-body" class="hidden">
+
+        <div class="card" id="security-card">
+          <h2>Privacy &amp; security</h2>
+          <p class="muted small">What protects your messages right now — read it, don’t just trust a green dot.</p>
+
+          <div class="sec-status">
+            <div class="sec-item">
+              <span class="sec-dot" id="sec-enc-dot"></span>
+              <div>
+                <div class="sr-label">Encryption</div>
+                <div class="sr-desc" id="sec-enc">Checking…</div>
+              </div>
+            </div>
+            <div class="sec-item">
+              <span class="sec-dot" id="sec-key-dot"></span>
+              <div>
+                <div class="sr-label">Private key on this device</div>
+                <div class="sr-desc" id="sec-key">Checking…</div>
+              </div>
+            </div>
+            <div class="sec-item">
+              <span class="sec-dot" id="sec-backup-dot"></span>
+              <div>
+                <div class="sr-label">Key backup</div>
+                <div class="sr-desc" id="sec-backup">Checking…</div>
+              </div>
+            </div>
+            <div class="sec-item">
+              <span class="sec-dot" id="sec-account-dot"></span>
+              <div>
+                <div class="sr-label">Account</div>
+                <div class="sr-desc" id="sec-account">Checking…</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="sec-note">
+            <strong>How it works.</strong> Messages are encrypted in this browser with a key that is
+            derived from your private key and the other person’s public key (ECDH P-256 → HKDF →
+            AES-GCM 256). The server only ever stores the ciphertext, and every message is deleted
+            24 hours after it was sent. If this browser loses your private key, those messages cannot
+            be read again — that is what “end-to-end” means.
+          </div>
+
+          <div class="sec-note">
+            <strong>What we store:</strong> your @username, display name, bio, avatar, the month you
+            joined, your public key, your friend list and friend requests, and your encrypted messages
+            with an expiry time. No location, no IP address, no last-seen, no read receipts.
+            <a href="../privacy/">Read the privacy policy</a>.
+          </div>
+        </div>
+
         <div class="card">
           <h2>Appearance</h2>
           <div class="settings-row">
@@ -145,7 +197,7 @@
   </main>
 </div>
 <footer id="site-footer" class="site-footer"></footer>
-<script type="module" src="../assets/js/shell.js?v=2026.12.30.24"></script>
-<script type="module" src="../assets/js/page-settings.js?v=2026.12.30.24"></script>
+<script type="module" src="../assets/js/shell.js?v=2026.12.30.28"></script>
+<script type="module" src="../assets/js/page-settings.js?v=2026.12.30.28"></script>
 </body>
 </html>

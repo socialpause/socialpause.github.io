@@ -27,6 +27,37 @@ async function refreshCacheCount() {
   }
 }
 
+/** Privacy & security dashboard: real state, not a green tick for decoration. */
+async function renderSecurity(st) {
+  const set = (id, text, state) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = text;
+    const dot = document.getElementById(id + "-dot");
+    if (dot) dot.dataset.state = state;
+  };
+  if (!st || !st.user) return;
+
+  // encryption — this is a property of the code, not of the account
+  set("sec-enc", "On — every message is encrypted in this browser (ECDH P-256 → HKDF → AES-GCM 256) before it is sent.", "ok");
+
+  // is the private key actually here?
+  let hasKey = false;
+  try { hasKey = !!(await getLocalPrivateKey(st.user.uid)); } catch (e) { hasKey = false; }
+  if (hasKey) set("sec-key", "Present in this browser. It never leaves this device.", "ok");
+  else set("sec-key", "Not found on this device — open a chat to create one, or restore your backup below.", "warn");
+
+  // backup
+  let backed = 0;
+  try { backed = Number(localStorage.getItem("sp-key-backup-at") || 0); } catch (e) { backed = 0; }
+  if (backed) set("sec-backup", "Downloaded " + new Date(backed).toLocaleDateString() + " on this device. Keep the file private.", "ok");
+  else set("sec-backup", "No backup downloaded yet. Use “Back up key” below — without it, a cleared browser means unreadable history.", "warn");
+
+  // account
+  const email = st.user.email || "Google account";
+  const verified = st.user.emailVerified ? "" : " (email not verified)";
+  set("sec-account", "Signed in with Google as " + email + verified + ". Delete your account any time below.", "ok");
+}
+
 async function boot() {
   const st = await authReady();
   if (!st.ready) return;
@@ -39,6 +70,7 @@ async function boot() {
 
   $("settings-body").classList.remove("hidden");
   refreshCacheCount();
+  renderSecurity(st);
 
   const myUid = st.user.uid;
   const myUsername = (st.profile.username || "").toLowerCase();
@@ -107,7 +139,9 @@ async function boot() {
       createdAt: new Date().toISOString(),
       privateJwk: jwk
     }, null, 2));
+    try { localStorage.setItem("sp-key-backup-at", String(Date.now())); } catch (e) { /* ignore */ }
     toast("Key backup downloaded. Keep the file private.");
+    renderSecurity(st);
   });
 
   $("restore-btn").addEventListener("click", () => $("restore-key").click());
@@ -121,6 +155,7 @@ async function boot() {
       if (data.uid && data.uid !== st.user.uid) throw new Error("This key belongs to a different account.");
       await saveLocalPrivateKey(st.user.uid, jwk);
       toast("Key restored on this browser.");
+      renderSecurity(st);
     } catch (err) {
       toast("Restore failed: " + err.message);
     }

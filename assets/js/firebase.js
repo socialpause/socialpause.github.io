@@ -255,6 +255,15 @@ export async function sendFriendRequest(fromUid, toUid) {
     from: fromUid,
     createdAt: fs.serverTimestamp()
   });
+  // remember who we asked, so the sidebar can show "waiting" + a cancel button.
+  // Requests live in the other person's inbox, so there is no query for our own outgoing ones.
+  try {
+    const list = JSON.parse(localStorage.getItem("sp-outgoing") || "[]");
+    if (!list.includes(toUid)) {
+      list.push(toUid);
+      localStorage.setItem("sp-outgoing", JSON.stringify(list));
+    }
+  } catch (e) { /* ignore */ }
 }
 
 export async function getIncomingRequests(uid) {

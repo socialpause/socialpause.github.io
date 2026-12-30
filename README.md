@@ -549,3 +549,23 @@ match /games/{code} {
   `aspect-ratio: 1`).
 - **5 more blog posts** (20 total): what socialpause stores, why the message countdown went, how
   puzzles work, what makes chat feel fast, what account deletion removes.
+
+## Version 1.16 — reply, delivery state, security dashboard
+
+- **Reply to a message** — the ⋯ menu on any bubble now has *Reply* (mine also have Edit / Unsend).
+  A reply bar shows above the composer, and the sent bubble carries the quoted message.
+  The quote lives **inside the same ciphertext**: messages are now a small JSON envelope
+  `{ v: 2, t: text, r: { id, t, s } }`; older plain-text payloads still decrypt (the reader checks).
+- **Delivery feedback** — an optimistic bubble appears immediately with "Sending…", then switches to
+  the timestamp once the write lands. If the write fails the bubble disappears, your text goes back
+  into the composer and the error is shown. No read receipts.
+- **Expiry countdown** — hovering (or focusing) a bubble reveals "deletes in 23h 59m", refreshed
+  every 30 s. Hidden by default so the thread stays calm.
+- **Privacy & security dashboard** in Settings — encryption, whether a private key is on this
+  device, whether a backup was ever downloaded (timestamp in `sp-key-backup-at`), the account
+  status, plus a plain explanation of what is stored. No key material is ever displayed.
+- **Outgoing friend requests** — the sidebar now lists requests you sent ("Waiting for them to
+  accept") with a Cancel button; the list is tracked in `sp-outgoing` and re-checked against Firestore.
+- **Accessibility** — `role="log"` on the message list, a `role="status"` live region for
+  announcements, labelled icon buttons.
+- **Mobile keyboard** — `interactive-widget=resizes-content` on the chat viewport.

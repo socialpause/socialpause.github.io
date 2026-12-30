@@ -2,7 +2,7 @@
 <html lang="en" data-theme="light">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
   <meta name="description" content="Your socialpause chat workspace.">
   <title>Chat · socialpause</title>
   <meta name="robots" content="noindex, nofollow">
@@ -13,7 +13,7 @@
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.0.0/firebase-app.js">
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.0.0/firebase-auth.js">
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js">
-  <link rel="stylesheet" href="../assets/css/styles.css?v=2026.12.30.24">
+  <link rel="stylesheet" href="../assets/css/styles.css?v=2026.12.30.28">
 </head>
 <body data-page="chat" data-root="../" class="chat-full">
 <header id="site-header" class="site-header"></header>
@@ -50,10 +50,15 @@
         <div class="chat-head" id="chat-head">
           <div class="ch-name muted">Pick someone to chat with</div>
         </div>
-        <div class="chat-body" id="chat-body">
+        <div class="sr-only" id="chat-live" role="status" aria-live="polite"></div>
+        <div class="chat-body" id="chat-body" role="log" aria-label="Messages">
           <div class="msg-empty">Select a friend from the left, or open someone's profile and press <strong>Message</strong>. Everything you send here is encrypted in your browser and deletes itself after 24 hours.</div>
         </div>
         <div class="chat-composer" id="chat-composer" hidden>
+          <div class="reply-bar hidden" id="reply-bar">
+            <span class="reply-quote" id="reply-quote"></span>
+            <button class="btn btn-sm" id="reply-cancel" type="button">Cancel</button>
+          </div>
           <div class="edit-bar hidden" id="edit-bar">
             <span id="edit-bar-text">Editing message</span>
             <button class="btn btn-sm" id="edit-cancel" type="button">Cancel</button>
@@ -75,7 +80,7 @@
   </main>
 </div>
 <footer id="site-footer" class="site-footer"></footer>
-<script type="module" src="../assets/js/shell.js?v=2026.12.30.24"></script>
-<script type="module" src="../assets/js/page-chat.js?v=2026.12.30.24"></script>
+<script type="module" src="../assets/js/shell.js?v=2026.12.30.28"></script>
+<script type="module" src="../assets/js/page-chat.js?v=2026.12.30.28"></script>
 </body>
 </html>
