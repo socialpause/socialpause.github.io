@@ -154,7 +154,15 @@ async function boot() {
   const signedIn = !!(st.user && st.profile);
 
   // profiles are public: /<username> opens for anyone, signed in or not
-  viewingUid = params.get("u") || (signedIn ? st.user.uid : "");
+  // the short link /<username> is served by 404.html, which writes this page in place
+  const ROUTES = ["profile", "chat", "chess", "puzzles", "blogs", "about", "faq", "contact",
+    "privacy", "terms", "settings", "setup", "search", "logged-out", "index"];
+  let fromPath = "";
+  const segs = location.pathname.split("/").filter(Boolean);
+  if (segs.length === 1 && !ROUTES.includes(segs[0].toLowerCase()) && /^[A-Za-z0-9_]{3,20}$/.test(segs[0])) {
+    fromPath = segs[0];
+  }
+  viewingUid = params.get("u") || fromPath || (signedIn ? st.user.uid : "");
   if (!viewingUid) {
     hide($("profile-loading"));
     $("profile-missing").querySelector("h2").textContent = "No profile to show";
@@ -169,7 +177,7 @@ async function boot() {
     if (byName) { viewingUid = byName.uid; shortName = byName.username || viewingUid; }
   }
   // keep the address bar on the clean link: /<username>
-  if (shortName) {
+  if (shortName && !fromPath) {
     try { history.replaceState(null, "", ROOT + encodeURIComponent(shortName)); } catch (e) { /* ignore */ }
   }
   const isOwner = signedIn && viewingUid === st.user.uid;

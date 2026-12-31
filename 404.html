@@ -83,9 +83,18 @@
       if (segs.length && /\.[a-z0-9]+$/i.test(segs[segs.length - 1])) segs.pop();
 
       // a single segment that looks like a username is a profile link:
-      // socialpause.github.io/<username> → /profile/?u=<username>
+      // socialpause.github.io/<username> — load the profile page right here so the
+      // address bar stays /<username> (no redirect to /profile/?u=…)
       if (segs.length === 1 && /^[A-Za-z0-9_]{3,20}$/.test(segs[0])) {
-        location.replace("/profile/?u=" + encodeURIComponent(segs[0]));
+        fetch("/profile/index.html")
+          .then(function (r) { if (!r.ok) throw new Error("missing"); return r.text(); })
+          .then(function (html) {
+            // the page was written for /profile/ — point its relative paths at the root
+            document.open();
+            document.write(html.replace(/\.\.\//g, "/"));
+            document.close();
+          })
+          .catch(function () { location.replace("/profile/?u=" + encodeURIComponent(segs[0])); });
         return;
       }
 
