@@ -36,7 +36,7 @@
   --radius: 16px;
   --radius-sm: 11px;
   --header-h: 64px;
-  --sidebar-w: 264px;
+  --sidebar-w: 232px;
 
   /* motion */
   --ease: cubic-bezier(.22, .61, .36, 1);
@@ -316,7 +316,8 @@ label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 5px; }
 .chat-window { display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); }
 .chat-head { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
 .chat-head .ch-name { font-weight: 700; }
-.chat-head .ch-sub { font-size: 12px; color: var(--muted); transition: color var(--t) var(--ease); }
+.chat-head .ch-sub[hidden] { display: none; }
+.ch-sub { font-size: 12px; color: var(--muted); transition: color var(--t) var(--ease); }
 .chat-head .ch-sub.typing { color: var(--text); font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
 .typing-dots { display: inline-flex; gap: 3px; align-items: flex-end; }
 .typing-dots i { width: 4px; height: 4px; border-radius: 50%; background: currentColor; animation: blink 1.1s var(--ease) infinite; }
@@ -906,34 +907,6 @@ body {
 }
 
 /* ==========================================================================
-   Mobile chat — app-style: header / people strip / chat fills the rest,
-   composer sits above the bottom tab bar (it was being covered by it).
-   ========================================================================== */
-@media (max-width: 700px) {
-  body[data-page="chat"] .layout {
-    height: calc(100dvh - var(--header-h) - 64px);
-    min-height: 0;
-    overflow: hidden;
-  }
-  body[data-page="chat"] .main { padding: 8px 8px 0; height: 100%; overflow: hidden; }
-  body[data-page="chat"] .chat-layout {
-    display: flex; flex-direction: column; gap: 8px;
-    height: 100%; min-height: 0;
-  }
-  body[data-page="chat"] .chat-people { flex: none; max-height: 104px; }
-  body[data-page="chat"] .chat-people-head { display: none; }
-  body[data-page="chat"] .chat-people-list { padding: 4px; }
-  body[data-page="chat"] .chat-window { flex: 1; min-height: 0; height: auto; }
-  body[data-page="chat"] .chat-head { padding: 8px 10px; gap: 8px; }
-  body[data-page="chat"] .chat-head .ch-actions .btn { padding: 5px 8px; font-size: 12px; }
-  body[data-page="chat"] .chat-body { padding: 10px; gap: 5px; }
-  body[data-page="chat"] .chat-composer { padding: 6px 8px 4px; }
-  body[data-page="chat"] .chat-composer textarea { min-height: 36px; }
-  body[data-page="chat"] .send-btn { width: 36px; height: 36px; }
-  body[data-page="chat"] .msg { max-width: 84%; }
-}
-
-/* ==========================================================================
    Search / explore page
    ========================================================================== */
 .skip-link {
@@ -1192,7 +1165,7 @@ body.chat-full .chat-layout { height: 100dvh; min-height: 0; }
   width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; cursor: pointer;
 }
 .sidebar-close:hover { color: var(--text); border-color: var(--line-strong); }
-body.sidebar-collapsed .sidebar { display: none; }
+/* collapsed = a slim icon rail (Instagram-style), never fully gone */
 .sidebar-open-btn {
   display: none; position: fixed; top: 14px; left: 14px; z-index: 45;
   width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--line);
@@ -1212,35 +1185,24 @@ body.sidebar-collapsed .sidebar { display: none; }
 }
 
 /* ==========================================================================
-   Chat view: a slim icon rail instead of a hidden sidebar
+   Chat view: the same sidebar as everywhere else (collapsible with [ )
    ========================================================================== */
-body.chat-full .sidebar {
-  display: flex; flex-direction: column; align-items: center;
-  width: 64px; padding: 10px 6px; gap: 4px;
-  position: fixed; left: 0; top: 0; height: 100dvh; z-index: 40;
-  background: var(--panel); border-right: 1px solid var(--line);
-}
-body.chat-full .layout { padding-left: 64px; }
-body.chat-full .sidebar .side-title,
-body.chat-full .sidebar .side-empty,
-body.chat-full .sidebar .sidebar-close,
-body.chat-full .sidebar #side-requests,
-body.chat-full .sidebar #side-friends,
-body.chat-full .sidebar .side-person,
-body.chat-full .sidebar .side-account { display: none; }
-body.chat-full .sidebar .sidebar-top { display: none; }
-body.chat-full .sidebar .side-link.active::before { display: none; }
-body.chat-full .sidebar .side-link {
-  width: 44px; height: 44px; padding: 0; justify-content: center; gap: 0;
-  font-size: 0; border-radius: 14px;
-}
-body.chat-full .sidebar .side-link svg { width: 22px; height: 22px; }
-body.chat-full .sidebar .side-link.active { background: var(--accent-soft); }
+body.chat-full .layout { display: flex; align-items: stretch; min-height: 100dvh; padding-left: 0; }
+body.chat-full .sidebar { position: sticky; top: 0; height: 100dvh; width: var(--sidebar-w); flex: none; }
+body.chat-full .main { flex: 1; min-width: 0; padding: 0; height: 100dvh; }
+body.chat-full .chat-layout { height: 100%; }
+body.chat-full .sidebar .side-link.active::before { display: block; }
+body.chat-full .sidebar [data-tip]::after { display: none; }
 
-@media (max-width: 700px) {
-  /* on phones the bottom tab bar already does this job */
+@media (max-width: 900px) {
+  /* phones use the chat's own people strip */
   body.chat-full .sidebar { display: none; }
-  body.chat-full .layout { padding-left: 0; }
+  body.chat-full .main { padding: 0; }
+}
+/* leave room for the bottom tab bar on phones */
+@media (max-width: 700px) {
+  body.chat-full .main { height: calc(100dvh - 72px); }
+  body.chat-full .chat-layout { height: 100%; }
 }
 
 /* ==========================================================================
@@ -1448,8 +1410,10 @@ body.chat-full .sidebar .side-link.active { background: var(--accent-soft); }
 /* ==========================================================================
    Sidebar v2 — grouped nav, account row, no close cross
    ========================================================================== */
-.sidebar { padding: 12px 10px 10px; display: flex; flex-direction: column; gap: 2px; }
+.sidebar { padding: 12px 10px 10px; display: flex; flex-direction: column; gap: 2px; overflow: hidden; }
+.side-scroll { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
 .side-group { display: flex; flex-direction: column; gap: 2px; }
+.side-group[hidden] { display: none; }
 .sidebar .side-title { margin: 14px 8px 6px; }
 .side-group:first-child .side-title { margin-top: 6px; }
 
@@ -1474,3 +1438,426 @@ body.chat-full .sidebar .side-link.active { background: var(--accent-soft); }
 .side-account:hover { background: transparent; }
 .side-account .sp-name { font-weight: 650; }
 .side-account-empty { color: var(--muted); font-size: 12.5px; }
+
+/* ==========================================================================
+   v1.20 — chat pins, local nicknames, sidebar account, tooltips, install
+   ========================================================================== */
+/* person row: name only; the pin button is a real flex item so it never covers the name */
+.person-row { position: relative; padding: 0 6px 0 0; display: flex; align-items: center; gap: 2px; }
+.person-row .pr-main {
+  display: flex; align-items: center; gap: 11px; padding: 9px 10px;
+  flex: 1; min-width: 0; color: var(--text); text-decoration: none; border-radius: 12px;
+}
+.person-row .pr-main:hover { text-decoration: none; }
+.person-row:hover { background: var(--panel-2); transform: none; }
+.person-row.active { background: var(--accent-soft); }
+.person-row.pinned { box-shadow: inset 2px 0 0 var(--accent); }
+.person-row .pr-text { min-width: 0; flex: 1; }
+.person-row .pr-name {
+  display: block; font-size: 14px; font-weight: 650;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.person-row .pr-sub[hidden] { display: none; }
+
+.pr-pin-btn {
+  flex: none; width: 30px; height: 30px; display: grid; place-items: center;
+  border: 1px solid transparent; background: transparent; color: var(--muted);
+  font-size: 13px; line-height: 1; border-radius: 50%; cursor: pointer;
+  opacity: 0; transition: opacity var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
+}
+.person-row:hover .pr-pin-btn, .person-row:focus-within .pr-pin-btn { opacity: 1; }
+.pr-pin-btn:hover { background: var(--panel); border-color: var(--line-strong); }
+.pr-pin-btn.on { opacity: 1; background: var(--accent-soft); border-color: var(--line); }
+.pr-pin-btn:focus-visible { opacity: 1; outline: 2px solid var(--accent); outline-offset: 1px; }
+@media (hover: none) { .pr-pin-btn { opacity: .5; } .pr-pin-btn.on { opacity: 1; } }
+
+/* chat header: name + rename + pin */
+.ch-id { min-width: 0; }
+.ch-name-row { display: flex; align-items: center; gap: 6px; }
+.ch-mini {
+  border: none; background: transparent; color: var(--muted); cursor: pointer;
+  font-size: 13px; line-height: 1; padding: 2px 4px; border-radius: 6px;
+}
+.ch-mini:hover { color: var(--text); background: var(--panel-2); }
+.ch-pin { opacity: .55; }
+.ch-pin.on { opacity: 1; background: var(--accent-soft); }
+
+/* sidebar account row: display name only, on its own shade */
+.side-account {
+  margin-top: 8px; flex: none; display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px; border-radius: 12px;
+  background: var(--panel-2); border: 1px solid var(--line);
+  text-decoration: none; color: var(--text); font-size: 14px; font-weight: 650;
+  transition: background-color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
+}
+.side-account:hover { background: var(--accent-soft); border-color: var(--line-strong); text-decoration: none; }
+.side-account-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.side-account-empty { font-weight: 500; color: var(--muted); }
+
+/* install button in the sidebar */
+.side-install { border: none; background: transparent; cursor: pointer; font: inherit; width: 100%; text-align: left; }
+.side-install[hidden] { display: none; }
+
+/* hover labels (tooltips) for the nav icons */
+[data-tip] { position: relative; }
+[data-tip]::after {
+  content: attr(data-tip);
+  position: absolute; left: calc(100% + 8px); top: 50%; transform: translateY(-50%) scale(.96);
+  background: var(--text); color: var(--panel); font-size: 12px; font-weight: 600;
+  padding: 5px 9px; border-radius: 8px; white-space: nowrap; pointer-events: none;
+  opacity: 0; transition: opacity var(--t-fast) var(--ease), transform var(--t-fast) var(--ease);
+  z-index: 60; box-shadow: var(--shadow-sm);
+}
+[data-tip]:hover::after, [data-tip]:focus-visible::after { opacity: 1; transform: translateY(-50%) scale(1); }
+
+/* notification permission bar */
+.notify-ask {
+  position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%);
+  z-index: 120; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  max-width: min(560px, calc(100vw - 24px));
+  background: var(--panel); border: 1px solid var(--line-strong); border-radius: 14px;
+  padding: 12px 14px; box-shadow: var(--shadow-lg); font-size: 13px;
+}
+.notify-ask .na-text { flex: 1 1 240px; color: var(--text); line-height: 1.4; }
+@media (max-width: 700px) { .notify-ask { bottom: 76px; } }
+
+/* header placeholder while the auth state is still loading (no "Sign in" flash) */
+.header-skeleton {
+  display: inline-block; width: 36px; height: 36px; border-radius: 50%;
+  background: var(--panel-2); border: 1px solid var(--line);
+  animation: skPulse 1.2s var(--ease) infinite;
+}
+.key-warning .btn { margin: 0 4px; vertical-align: middle; }
+
+/* ==========================================================================
+   v1.21 — devices list, restore code, restore popup
+   ========================================================================== */
+.device-list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.device-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel);
+}
+.device-row.this { border-color: var(--line-strong); background: var(--panel-2); }
+.device-text { min-width: 0; }
+.device-tag {
+  display: inline-block; margin-left: 6px; font-size: 10px; font-weight: 800; text-transform: uppercase;
+  letter-spacing: .06em; padding: 2px 6px; border-radius: 99px; background: var(--accent-soft); color: var(--text);
+}
+
+.code-out {
+  margin: 10px 0 4px; padding: 12px; border: 1px dashed var(--line-strong); border-radius: 12px;
+  background: var(--panel-2); display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+}
+.code-out.hidden { display: none; }
+.code-out .code { font-size: 22px; letter-spacing: .12em; font-weight: 800; }
+.code-out p { flex: 1 1 100%; margin: 4px 0 0; }
+
+.code-in { display: flex; gap: 8px; align-items: center; }
+.code-in input {
+  width: 150px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--panel); color: var(--text); font: inherit; font-size: 14px;
+  letter-spacing: .08em; text-transform: uppercase;
+}
+@media (max-width: 560px) {
+  .code-in { width: 100%; }
+  .code-in input { flex: 1; width: auto; }
+}
+
+/* restore popup */
+.modal-backdrop {
+  position: fixed; inset: 0; z-index: 200; display: grid; place-items: center;
+  background: rgba(10, 9, 6, .45); backdrop-filter: blur(3px); padding: 16px;
+}
+.modal {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 16px;
+  padding: 20px 22px; max-width: 420px; box-shadow: var(--shadow-lg);
+}
+.modal h3 { margin: 0 0 8px; font-size: 18px; }
+.modal p { margin: 0 0 16px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+.modal-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* the sidebar toggle is for phones only — on desktop the sidebar is always there
+   and the "[" shortcut (plus the edge handle) collapses / reopens it */
+.sidebar-toggle { display: none; }
+@media (max-width: 900px) { .sidebar-toggle { display: inline-flex; } }
+
+
+
+/* collapse chevron: its own row at the top of the sidebar — never over the Home link */
+.side-collapse {
+  position: static; align-self: flex-end; flex: none;
+  display: grid; place-items: center; width: 26px; height: 26px; padding: 0;
+  margin: 0 2px 4px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel);
+  color: var(--muted); cursor: pointer;
+  transition: opacity var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+}
+.side-collapse { opacity: 1; }   /* always visible — it is the only close button */
+.side-collapse:hover { color: var(--text); border-color: var(--line-strong); }
+@media (hover: none) { .side-collapse { opacity: 1; } }
+
+/* install steps inside the popup */
+.install-steps { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
+.install-steps.hidden { display: none; }
+.install-steps p { margin: 0 0 6px; font-size: 13px; color: var(--muted); }
+
+/* ==========================================================================
+   Settings page — profile strip, section nav, polish
+   ========================================================================== */
+.avatar-56 { width: 56px; height: 56px; }
+
+.settings-hero {
+  display: flex; align-items: center; gap: 14px; padding: 14px 16px; margin-bottom: 14px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+}
+.settings-hero .sh-text { flex: 1; min-width: 0; }
+.settings-hero .sh-name { font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
+.settings-hero .sh-sub {
+  font-size: 13px; color: var(--muted); margin-top: 2px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+.settings-nav {
+  display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 12px; margin-bottom: 4px;
+  position: sticky; top: calc(var(--header-h) + 4px); z-index: 5;
+  background: linear-gradient(var(--bg) 78%, transparent);
+  scrollbar-width: none;
+}
+.settings-nav::-webkit-scrollbar { display: none; }
+.settings-nav a {
+  flex: none; padding: 7px 13px; border-radius: 99px; font-size: 13px; font-weight: 600;
+  color: var(--muted); text-decoration: none; border: 1px solid var(--line); background: var(--panel);
+  transition: color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease);
+}
+.settings-nav a:hover { color: var(--text); border-color: var(--line-strong); background: var(--panel-2); text-decoration: none; }
+
+#settings-body .card + .card { margin-top: 14px; }
+#settings-body .card h2 { letter-spacing: -.01em; }
+#settings-body .settings-row { padding: 12px 0; }
+#settings-body .settings-row:first-of-type { padding-top: 6px; }
+
+.settings-links {
+  display: flex; flex-wrap: wrap; gap: 8px 18px; justify-content: center;
+  margin: 18px 0 6px; font-size: 13px;
+}
+.settings-links a { color: var(--muted); text-decoration: none; }
+.settings-links a:hover { color: var(--text); }
+
+@media (max-width: 700px) {
+  .settings-hero { padding: 12px; gap: 12px; }
+  .settings-hero .sh-name { font-size: 16px; }
+  .settings-nav { top: calc(var(--header-h) + 2px); }
+}
+
+/* ==========================================================================
+   Sidebar v3 — Instagram-style rail when collapsed
+   ========================================================================== */
+body.sidebar-collapsed .sidebar {
+  width: 68px; padding: 12px 8px; align-items: center;
+}
+body.sidebar-collapsed .sidebar .side-title,
+body.sidebar-collapsed .sidebar .side-empty,
+body.sidebar-collapsed .sidebar .side-request,
+body.sidebar-collapsed .sidebar #side-requests-wrap { display: none; }
+body.sidebar-collapsed .sidebar .side-scroll { align-items: center; width: 100%; }
+body.sidebar-collapsed .sidebar .side-group { align-items: center; width: 100%; }
+body.sidebar-collapsed .sidebar .side-link {
+  width: 46px; height: 46px; padding: 0; justify-content: center; gap: 0;
+  font-size: 0; border-radius: 14px;
+}
+body.sidebar-collapsed .sidebar .side-link svg { width: 22px; height: 22px; }
+body.sidebar-collapsed .sidebar .side-link span { display: none; }
+body.sidebar-collapsed .sidebar .side-link.active::before { display: none; }
+body.sidebar-collapsed .sidebar .side-account { justify-content: center; padding: 8px; width: 46px; }
+body.sidebar-collapsed .sidebar .side-account-name { display: none; }
+body.sidebar-collapsed .sidebar .side-collapse { align-self: center; margin: 0 0 6px; }
+body.sidebar-collapsed .side-collapse svg { transform: rotate(180deg); }
+body.sidebar-collapsed .sidebar [data-tip]::after { display: block; }
+
+@media (max-width: 900px) {
+  body.sidebar-collapsed .sidebar { width: var(--sidebar-w); padding: 12px 10px; align-items: stretch; }
+}
+
+/* ==========================================================================
+   Chat v2 — cleaner thread view, one screen at a time on phones
+   ========================================================================== */
+.chat-layout { gap: 12px; }
+.chat-people .card, .chat-window { box-shadow: none; }
+.chat-window { border-radius: 16px; }
+.chat-people .card { border-radius: 16px; }
+.chat-people-head { padding: 10px 12px; }
+.chat-people-head input { border-radius: 999px; padding: 9px 14px; }
+.chat-people-top { padding: 12px 14px; }
+.chat-title { font-weight: 700; letter-spacing: -.01em; }
+
+.chat-head { padding: 10px 14px; gap: 10px; }
+.chat-head .ch-name { font-size: 15px; }
+.chat-head .ch-actions { gap: 6px; }
+.chat-head .btn-sm, .chat-head .btn-icon { padding: 7px 10px; }
+
+.chat-body { padding: 14px 16px; gap: 4px; }
+.msg { max-width: 72%; padding: 9px 14px; border-radius: 18px; border: none; font-size: 14.5px; line-height: 1.45; }
+.msg.theirs { background: var(--panel-2); }
+.msg.mine { background: var(--accent); color: var(--accent-ink); }
+.msg-row.first { margin-top: 10px; }
+.msg .msg-meta { font-size: 10.5px; opacity: .6; margin-top: 3px; }
+.chat-day { margin: 10px auto; font-size: 11px; }
+
+.chat-composer { padding: 10px 12px 12px; }
+.chat-composer textarea { border-radius: 999px; padding: 11px 16px; min-height: 44px; }
+.send-btn { width: 42px; height: 42px; border-radius: 50%; }
+
+/* back button — phones only */
+.ch-back {
+  display: none; align-items: center; justify-content: center;
+  width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line);
+  background: var(--panel); color: var(--text); cursor: pointer; flex: none;
+}
+.ch-back:hover { border-color: var(--line-strong); }
+
+@media (max-width: 900px) {
+  .chat-layout { grid-template-columns: 1fr; height: auto; gap: 0; }
+  .chat-people { max-height: none; }
+  .chat-people .card { border: none; border-radius: 0; background: transparent; }
+  .chat-window { height: 100%; border: none; border-radius: 0; }
+
+  /* one screen at a time: list first, then the conversation */
+  body:not(.chat-open) .chat-window { display: none; }
+  body.chat-open .chat-people { display: none; }
+  body.chat-open .ch-back { display: inline-flex; }
+  .chat-head { border-bottom: 1px solid var(--line); }
+  .chat-body { padding: 12px; }
+  .msg { max-width: 82%; }
+}
+
+/* ==========================================================================
+   Danger modals (delete account / log out) — cleaner card
+   ========================================================================== */
+.modal-card { width: min(430px, 100%); padding: 22px; border-radius: 20px; }
+.modal-card h2 { font-size: 19px; margin: 0 0 6px; letter-spacing: -.01em; }
+.modal-icon {
+  width: 44px; height: 44px; display: grid; place-items: center; margin-bottom: 12px;
+  border-radius: 12px; background: var(--panel-2); border: 1px solid var(--line); color: var(--muted);
+}
+.modal-card.danger .modal-icon { background: color-mix(in srgb, var(--danger) 12%, transparent); border-color: color-mix(in srgb, var(--danger) 35%, transparent); color: var(--danger); }
+.modal-card.danger { border-color: color-mix(in srgb, var(--danger) 30%, var(--line)); }
+.modal-lead { margin: 0 0 12px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+.modal-list { margin: 0 0 16px; padding: 0 0 0 18px; color: var(--muted); font-size: 13.5px; line-height: 1.7; }
+.modal-list li::marker { color: var(--muted); }
+.modal-label {
+  display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .08em;
+  font-weight: 800; color: var(--muted); margin-bottom: 6px;
+}
+.modal-card input { width: 100%; padding: 11px 13px; border-radius: 12px; font-size: 15px; }
+.modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 18px; flex-wrap: wrap; }
+.modal-actions .btn { flex: 0 1 auto; }
+@media (max-width: 520px) {
+  .modal-card { padding: 18px; border-radius: 18px; }
+  .modal-actions { flex-direction: column-reverse; }
+  .modal-actions .btn { width: 100%; flex: 1 1 auto; }
+}
+
+/* chess hint squares */
+.chess-board .sq.hint-move { box-shadow: inset 0 0 0 3px #2f8f5b; }
+
+/* mobile chat: list and conversation are separate screens, with the search kept */
+@media (max-width: 900px) {
+  body[data-page="chat"] .layout { height: calc(100dvh - var(--header-h) - 64px); min-height: 0; overflow: hidden; }
+  body.chat-full[data-page="chat"] .layout { height: calc(100dvh - 64px); }
+  body[data-page="chat"] .main { padding: 0; height: 100%; overflow: hidden; }
+  body[data-page="chat"] .chat-layout { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+  body[data-page="chat"] .chat-people { flex: 1; min-height: 0; }
+  body[data-page="chat"] .chat-people .card { flex: 1; min-height: 0; }
+  body[data-page="chat"] .chat-people-head { display: block; }
+  body[data-page="chat"] .chat-window { flex: 1; min-height: 0; height: auto; }
+  body[data-page="chat"].chat-open .chat-layout { height: 100%; }
+  body[data-page="chat"] .msg { max-width: 84%; }
+}
+/* the per-message menu is a long-press thing on phones, not a wall of dots */
+@media (hover: none) {
+  .msg-more { opacity: 0; }
+  .msg-row:focus-within .msg-more, .msg-row.menu-open .msg-more { opacity: 1; }
+}
+
+/* ==========================================================================
+   v1.25 fixes
+   ========================================================================== */
+/* 10. no scrollbars in the sidebar */
+.side-scroll { scrollbar-width: none; -ms-overflow-style: none; }
+.side-scroll::-webkit-scrollbar { width: 0; height: 0; display: none; }
+.sidebar { scrollbar-width: none; }
+.sidebar::-webkit-scrollbar { display: none; }
+
+/* 2. restore / install popups: tighter card */
+.modal-backdrop .modal {
+  max-width: 380px; padding: 18px 20px; border-radius: 16px;
+}
+.modal-backdrop .modal h3 { font-size: 17px; margin-bottom: 6px; }
+.modal-backdrop .modal p { font-size: 13.5px; margin-bottom: 14px; }
+.modal-backdrop .modal .modal-actions { gap: 8px; }
+.modal-backdrop .modal .modal-actions .btn { padding: 9px 14px; font-size: 13.5px; }
+.modal-dismiss {
+  position: absolute; top: 10px; right: 10px; width: 28px; height: 28px;
+  display: grid; place-items: center; border: none; border-radius: 50%;
+  background: transparent; color: var(--muted); cursor: pointer; font-size: 14px;
+}
+.modal-dismiss:hover { background: var(--panel-2); color: var(--text); }
+.modal-backdrop .modal { position: relative; }
+.btn-quiet { border-color: transparent; background: transparent; color: var(--muted); }
+.btn-quiet:hover { color: var(--text); background: var(--panel-2); }
+
+/* 8. phone chat header: one line, no wrapping, compact actions */
+.ch-id { min-width: 0; flex: 1; }
+.ch-name-row { min-width: 0; }
+.ch-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.ch-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 700px) {
+  .chat-head { gap: 8px; padding: 8px 10px; }
+  .chat-head .avatar-36 { width: 32px; height: 32px; }
+  .chat-head .ch-name { font-size: 14px; }
+  .chat-head .ch-sub { font-size: 11px; }
+  .chat-head .ch-actions { gap: 4px; margin-left: auto; flex: none; }
+  .chat-head .ch-actions .btn { padding: 6px 8px; font-size: 12px; border-radius: 9px; }
+  .chat-head .ch-actions .ch-chess span { display: none; }
+  .chat-head .ch-actions .ch-chess { padding: 6px 8px; }
+  .chat-head .ch-actions .ch-chess svg { margin: 0; }
+  .ch-mini { font-size: 12px; padding: 0 2px; }
+  .ch-back { width: 30px; height: 30px; }
+}
+
+/* ==========================================================================
+   v1.25 — chess challenge cards, mini theme boards, room row
+   ========================================================================== */
+.chess-challenge {
+  max-width: 76%; padding: 12px 14px; border-radius: 16px;
+  background: var(--panel-2); border: 1px solid var(--line);
+}
+.chess-challenge.mine { background: var(--accent-soft); }
+.ccm-head { display: flex; align-items: center; gap: 10px; }
+.ccm-icon { font-size: 22px; line-height: 1; }
+.ccm-title { font-weight: 700; font-size: 14px; }
+.ccm-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.ccm-actions { display: flex; gap: 8px; margin-top: 10px; align-items: center; }
+.ccm-wait { font-size: 12px; color: var(--muted); font-style: italic; }
+
+/* theme picker: four small boards */
+.theme-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.theme-card {
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  padding: 8px; border-radius: 12px; border: 1px solid var(--line);
+  background: var(--panel); cursor: pointer; font: inherit; color: var(--text);
+  transition: border-color var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease);
+}
+.theme-card:hover { border-color: var(--line-strong); }
+.theme-card.on { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 2px var(--accent-soft); }
+.theme-name { font-size: 12px; font-weight: 600; }
+.mini-board {
+  display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(4, 1fr);
+  width: 100%; aspect-ratio: 1; border-radius: 6px; overflow: hidden;
+}
+.mini-board i { display: block; }
+.mini-board i.l { background: var(--sq-l); }
+.mini-board i.d { background: var(--sq-d); }
+@media (max-width: 420px) { .theme-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.room-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }

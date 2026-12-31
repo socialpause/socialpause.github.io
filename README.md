@@ -569,3 +569,92 @@ match /games/{code} {
 - **Accessibility** — `role="log"` on the message list, a `role="status"` live region for
   announcements, labelled icon buttons.
 - **Mobile keyboard** — `interactive-widget=resizes-content` on the chat viewport.
+
+## Version 1.20 — installable app, pins, local names, sidebar
+
+- **PWA**: `manifest.webmanifest` (name, icons 192/512 + maskable, shortcuts) and `sw.js`
+  (app-shell cache, network-first for pages, stale-while-revalidate for assets; only same-origin
+  GETs are touched, Firebase and gstatic go straight to the network). Registered from `shell.js`.
+  An **Install app** button appears in the sidebar when the browser offers `beforeinstallprompt`.
+- **Local nicknames**: rename anyone from the chat header (✎). Stored in `sp-nicknames` on this
+  device only — nothing is written to Firestore, so the other person never sees it. Used in the
+  header, the people list, reply quotes and notifications.
+- **Pinned chats**: pin/unpin from the people list or the chat header (`sp-pins`); pinned chats
+  sort first with a pin mark. The old "Pinned · Message the Author" row is gone from the sidebar.
+- **Sidebar**: opens by default; one toggle button whose icon swaps (panel-close / panel-open);
+  shortcut `[` or Ctrl/Cmd+B; hover tooltips on every nav icon; the bottom account row shows the
+  avatar + display name only, on its own shaded card.
+- **Notifications**: a one-time bar asks for permission after sign-in (Enable / Not now, remembered
+  in `sp-notify-asked`) instead of only living in Settings.
+- **Homepage tagline** is now "Say it today. It is gone tomorrow."
+- **Fixes**: the header no longer flashes "Sign in" before auth resolves (placeholder instead);
+  the `[` shortcut was attached twice and toggled twice; the chat key warning now has an inline
+  *Restore key backup* picker that restores the key and reloads.
+
+## Version 1.22 — devices, restore code, chat sidebar, install popup
+
+- **Where you're logged in** (Settings): every browser writes a small label to
+  `users/<uid>/devices/<deviceId>`; the list shows browser + OS + last active with a
+  "this device" tag and a Remove button.
+- **Restore code**: Settings → *Create code* encrypts your private key with a key derived from a
+  one-time code (PBKDF2-SHA256, 150k → AES-GCM 256) and stores the blob at
+  `users/<uid>/keyBackup/current`. Type the code on another browser → the key is restored.
+  The code never reaches the server.
+- **"Restore old messages?"** popup on a browser with no key, with links to the guide
+  (`blogs/how-to-read-old-messages-on-a-new-device/`) and the restore-code card.
+- **Account deletion fixed**: it queried `/chats` with `array-contains`, which the rules refuse
+  (they read the document id). It now builds the chat ids from the friend list and deletes
+  devices, key backup and requests too.
+- **Chat page shows the real sidebar** (no more icon rail) with a collapse chevron, the `[`
+  shortcut (Ctrl/Cmd+B works while typing) and an edge handle to bring it back.
+- **Sidebar account card** is a fixed footer — the scroll area is separate, so it is never clipped.
+- **No friends list on the landing page** (chat-only).
+- **Install app**: always visible until installed, opens a popup with *Install now* / *Not now*
+  or *How to install* steps (Android / iOS / desktop).
+- **Mobile**: chat composer sits above the tab bar again, drawer opens from the header,
+  no horizontal overflow on home, settings, chess or chat at 390×844.
+
+## Version 1.23 — header flash, visible sidebar button, settings redesign
+
+- **Header flash fixed for real**: `state.ready` was set *after* the header was drawn, so a
+  signed-out visitor got the pulsing placeholder forever instead of the "Sign in" button.
+  The auth state is now settled before the first header render.
+- **Sidebar close button always visible** — the collapse chevron inside the sidebar is no longer
+  hover-only (it is the only close control on desktop; the `[` shortcut and the edge handle still
+  work).
+- **Friends list stays off the landing page** (already the case since 1.22; verified: no
+  `#side-friends` and no "Friends" text in the home sidebar).
+- **Settings redesign**: profile strip (avatar, display name, @handle, Edit profile), a sticky
+  section nav (Security · Devices · Restore code · Appearance · Cache · Account), roomier rows and
+  a footer row of quick links (Privacy, Terms, FAQ, Contact, About).
+
+## Version 1.24 — audit round: chess engine, chat without a key, sidebar, chat UI
+
+- **Chat works without restoring**: the "no key on this device" popup and the warning bar now have
+  **Start fresh** — it creates a new key pair on this browser and republishes the public key, so you
+  can chat immediately. Messages from before show "🔒 Sent before this browser had your key".
+- **Chess engine**: quiescence search at the leaves, iterative deepening inside a time budget
+  (Easy 80 ms / Medium 400 ms / Hard 1400 ms, up to depth 6), bishop-pair and doubled-pawn terms.
+  New **Hint** (shows a suggested move, highlighted) and **Undo** (takes back both moves in bot games).
+- **Sidebar is Instagram-like**: no section titles, no friends list anywhere, requests only appear
+  when there is something to answer, and collapsing turns it into a 68 px icon rail (tooltips on
+  hover) instead of hiding it.
+- **Chat redesign**: flatter cards, pill search, pill composer, round send button, softer bubbles,
+  and on phones the list and the conversation are separate screens with a back arrow.
+- **Delete / log-out modals** rebuilt: icon, short lead, bullet list of what happens, labelled
+  confirm input, stacked full-width buttons on phones.
+
+## Version 1.25 — the ten fixes
+
+1. Header back arrow removed (the chat back arrow stays).
+2. Restore / install popups resized: 380px card, tighter padding, close ✕.
+3. **Chess is a request now** — the Chess button in a chat creates a room and sends a
+   "Chess challenge · code XXXX" card with **Accept** / **Decline**; accepting opens the room.
+4. **Create room** button in the chess lobby (code shown immediately).
+5. Theme picker is four **small boards** instead of one big preview.
+6. Each player picks **their own board theme** (`themeWhite` / `themeBlack` on the room).
+7. Home CTA no longer flips: the signed-in state is remembered in `sp-signed-in`, so the
+   landing shows "Open chat" from the first paint (or redirects straight to the chat).
+8. Phone chat header fits on one line (name ellipsis, compact actions, Chess label hidden).
+9. Join-with-code now sits next to a matching **Create room** button.
+10. Sidebar has no scrollbars and is narrower (232px).

@@ -35,6 +35,7 @@ let lastMoveAt = Date.now();
 let status = "active";        // active | waiting | checkmate | draw | flag | resigned | left
 let lowWarned = { w: false, b: false };
 let thinking = false;
+let hintSquares = [];
 
 const lobby = { mode: "friend", theme: "classic", time: 0, side: "w", level: 2 };
 
@@ -77,6 +78,7 @@ function renderBoard() {
     if (lastMove.from === name || lastMove.to === name) cls.push("lastmove");
     if (legalTargets.has(name)) cls.push(sq ? "hint-capture" : "hint");
     if (sq && sq.type === "k" && chess.inCheck() && sq.color === chess.turn()) cls.push("check");
+    if (hintSquares.includes(name)) cls.push("hint-move");
     const coord = [];
     if (ci === 0) coord.push(`<span class="coord coord-rank">${name[1]}</span>`);
     if (ri === 7) coord.push(`<span class="coord coord-file">${name[0]}</span>`);
@@ -109,8 +111,9 @@ function renderStatus() {
 }
 
 function renderPlayers() {
-  const top = myColor === "w" ? opponent : profile;
-  const bottom = myColor === "w" ? profile : opponent;
+  const waiting = { displayName: "Waiting for a friend…", avatar: "avatar-1" };
+  const top = (myColor === "w" ? opponent : profile) || waiting;
+  const bottom = (myColor === "w" ? profile : opponent) || waiting;
   $("cp-top-name").textContent = top.displayName;
   $("cp-top-avatar").src = top.bot ? `${ROOT}assets/img/logo-mark.png` : avatarUrl(top.avatar);
   $("cp-bottom-name").textContent = bottom.displayName;
@@ -190,6 +193,7 @@ function renderAll() {
 // moves
 // ---------------------------------------------------------------------------
 function applyMove(move) {
+  hintSquares = [];
   const mover = chess.turn();
   const capture = !!move.captured;
   chess.move(move);
@@ -309,9 +313,14 @@ const PST = {
   k: [-30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30, -20,-30,-30,-40,-40,-30,-30,-20, -10,-20,-20,-20,-20,-20,-20,-10, 20,20,0,0,0,0,20,20, 20,30,10,0,0,10,30,20]
 };
 
+let searchDeadline = 0;
+
 function evaluate(game) {
   let score = 0;
   const b = game.board();
+  const pawns = { w: [0, 0, 0, 0, 0, 0, 0, 0], b: [0, 0, 0, 0, 0, 0, 0, 0] };
+  let bishops = { w: 0, b: 0 };
+
   for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
     const sq = b[r][c];
     if (!sq) continue;
@@ -319,8 +328,23 @@ function evaluate(game) {
     const t = PST[sq.type] ? PST[sq.type][sq.color === "w" ? idx : (idx ^ 56)] : 0;
     const v = VALUE[sq.type] + t;
     score += sq.color === "w" ? v : -v;
+    if (sq.type === "p") pawns[sq.color][c]++;
+    if (sq.type === "b") bishops[sq.color]++;
+  }
+
+  // bishop pair, doubled pawns — small but they change how the bot plays
+  if (bishops.w >= 2) score += 25;
+  if (bishops.b >= 2) score -= 25;
+  for (let c = 0; c < 8; c++) {
+    if (pawns.w[c] > 1) score -= 12 * (pawns.w[c] - 1);
+    if (pawns.b[c] > 1) score += 12 * (pawns.b[c] - 1);
   }
   return score;
+}
+
+function evalFor(game, side) {
+  const e = evaluate(game);
+  return side === "w" ? e : -e;
 }
 
 function orderMoves(moves) {
@@ -331,10 +355,31 @@ function orderMoves(moves) {
   });
 }
 
+/** Quiet search at the leaves: keep going while there are captures, so the bot
+ *  does not stop counting in the middle of a trade. */
+function quiesce(game, alpha, beta, depth) {
+  const stand = evalFor(game, game.turn());
+  if (stand >= beta) return beta;
+  if (stand > alpha) alpha = stand;
+  if (depth <= 0) return alpha;
+
+  const caps = game.moves({ verbose: true }).filter((m) => m.captured || m.promotion);
+  orderMoves(caps);
+  for (const m of caps) {
+    game.move(m);
+    const s = -quiesce(game, -beta, -alpha, depth - 1);
+    game.undo();
+    if (s >= beta) return beta;
+    if (s > alpha) alpha = s;
+  }
+  return alpha;
+}
+
 function negamax(game, depth, alpha, beta) {
   if (game.isCheckmate()) return -99999 - depth;
   if (game.isDraw() || game.isStalemate()) return 0;
-  if (depth === 0) return game.turn() === "w" ? evaluate(game) : -evaluate(game);
+  if (depth <= 0) return quiesce(game, alpha, beta, 4);
+  if (Date.now() > searchDeadline) return evalFor(game, game.turn());
 
   let best = -Infinity;
   for (const m of orderMoves(game.moves({ verbose: true }))) {
@@ -348,19 +393,36 @@ function negamax(game, depth, alpha, beta) {
   return best;
 }
 
-function pickMove(game, level) {
-  const depth = Math.max(1, Math.min(3, level));
+function searchRoot(game, depth) {
   const moves = orderMoves(game.moves({ verbose: true }));
   if (!moves.length) return null;
-
+  let alpha = -Infinity;
   const scored = [];
   for (const m of moves) {
     game.move(m);
-    const s = -negamax(game, depth - 1, -Infinity, Infinity);
+    const s = -negamax(game, depth - 1, -Infinity, -alpha);
     game.undo();
     scored.push({ m, s });
+    if (s > alpha) alpha = s;
+    if (Date.now() > searchDeadline) break;
   }
   scored.sort((a, b) => b.s - a.s);
+  return scored;
+}
+
+/** Iterative deepening inside a time budget: strong but never hangs the page. */
+function pickMove(game, level) {
+  const budget = level <= 1 ? 80 : level === 2 ? 400 : 1400;
+  const maxDepth = level <= 1 ? 1 : level === 2 ? 3 : 6;
+  searchDeadline = Date.now() + budget;
+
+  let scored = null;
+  for (let d = 1; d <= maxDepth; d++) {
+    const res = searchRoot(game, d);
+    if (res && res.length) scored = res;
+    if (Date.now() > searchDeadline) break;
+  }
+  if (!scored || !scored.length) return null;
 
   if (level <= 1) {
     // easy: pick randomly among the top few, so it makes mistakes
@@ -403,7 +465,9 @@ function applyDoc(data) {
   timeControl = data.timeControl || 0;
   lastMoveAt = data.lastMoveAt || Date.now();
   status = data.status || "active";
-  if (data.theme) $("chess-board").className = "chess-board board-" + data.theme;
+  const mine = myColor === "w" ? data.themeWhite : data.themeBlack;
+  const theme = mine || data.theme || "classic";
+  $("chess-board").className = "chess-board board-" + theme;
   renderAll();
 }
 
@@ -457,6 +521,8 @@ async function createRoom(guestUid) {
   const data = {
     code, host: me, guest: guestUid || null,
     white: me, black: guestUid || null,
+    // each player's own board theme — nobody else's choice changes your board
+    themeWhite: lobby.theme, themeBlack: null,
     theme: lobby.theme, timeControl: lobby.time,
     fen: chess.fen(), moves: [], turn: "w",
     clocks, lastMoveAt, status,
@@ -483,8 +549,14 @@ async function joinRoom(code) {
 
     if (!data.guest) {
       await fs.updateDoc(fs.doc("games", clean), {
-        guest: me, black: me, status: "active", lastMoveAt: Date.now(), updatedAt: fs.serverTimestamp()
+        guest: me, black: me, status: "active",
+        themeBlack: lobby.theme, lastMoveAt: Date.now(), updatedAt: fs.serverTimestamp()
       });
+    } else if (data.guest === me) {
+      // re-joining my own seat: refresh my theme
+      await fs.updateDoc(fs.doc("games", clean), {
+        themeBlack: lobby.theme, updatedAt: fs.serverTimestamp()
+      }).catch(() => {});
     }
     opponent = await getMyProfile(data.host).catch(() => null);
     await openRoom(clean);
@@ -510,17 +582,9 @@ function wireChipRow(id, key, parse) {
 }
 
 function renderPreview() {
-  const el = $("theme-preview");
-  if (!el) return;
-  el.className = "chess-board theme-preview board-" + lobby.theme;
-  const flipped = lobby.side === "b";
-  const rows = new Chess().board();
-  const order = flipped ? [...rows].reverse().map((r) => [...r].reverse()) : rows;
-  el.innerHTML = order.map((row, ri) => row.map((sq, ci) => {
-    const light = (ri + ci) % 2 === 0;
-    const piece = sq ? `<span class="piece ${sq.color === "w" ? "white" : "black"}">${GLYPH[sq.color][sq.type]}</span>` : "";
-    return `<span class="sq ${light ? "light" : "dark"}">${piece}</span>`;
-  }).join("")).join("");
+  document.querySelectorAll("#opt-theme .theme-card").forEach((c) => {
+    c.classList.toggle("on", c.dataset.theme === lobby.theme);
+  });
 }
 
 function startBotGame() {
@@ -581,6 +645,8 @@ async function boot() {
     $("opt-side-wrap").classList.toggle("hidden", lobby.mode !== "bot");
     $("opt-level-wrap").classList.toggle("hidden", lobby.mode !== "bot");
     $("opt-time-wrap").classList.remove("hidden");
+    // friend games start from "Create room" in the card below
+    $("start-game").classList.toggle("hidden", lobby.mode !== "bot");
   };
   $("opt-mode").addEventListener("click", syncOptions);
   syncOptions();
@@ -590,6 +656,7 @@ async function boot() {
     if (lobby.mode === "bot") startBotGame();
     else createRoom(null);
   });
+  $("create-room-btn").addEventListener("click", () => createRoom(null));
 
   $("join-btn").addEventListener("click", () => joinRoom($("join-code").value));
   $("join-code").addEventListener("keydown", (e) => { if (e.key === "Enter") joinRoom($("join-code").value); });
@@ -607,6 +674,31 @@ async function boot() {
   });
 
   $("new-game").addEventListener("click", backToLobby);
+
+  $("hint-btn").addEventListener("click", () => {
+    if (busy || status !== "active" || chess.turn() !== myColor || chess.isGameOver()) return;
+    const m = pickMove(chess, 3);
+    if (!m) return;
+    hintSquares = [m.from, m.to];
+    renderBoard();
+    toast("Try " + m.san);
+  });
+
+  $("undo-btn").addEventListener("click", () => {
+    if (online) return toast("Undo is for bot games only.");
+    if (busy || chess.isGameOver()) return;
+    const hist = chess.history({ verbose: true });
+    if (!hist.length) return;
+    chess.undo();
+    // in a bot game take back both moves so it is your turn again
+    if (chess.turn() !== myColor && chess.history().length) chess.undo();
+    selected = null;
+    legalTargets = new Set();
+    hintSquares = [];
+    const last = chess.history({ verbose: true }).slice(-1)[0];
+    lastMove = last ? { from: last.from, to: last.to } : { from: "", to: "" };
+    renderAll();
+  });
 
   $("resign-btn").addEventListener("click", async () => {
     if (status !== "active" || chess.isGameOver()) return;

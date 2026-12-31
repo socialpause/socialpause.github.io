@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How to read your old messages on a new browser · socialpause</title>
+  <meta name="description" content="Your private key lives in one browser. Here is how to bring it to the next one.">
+  <link rel="canonical" href="https://socialpause.github.io/blogs/how-to-read-old-messages-on-a-new-device/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="socialpause">
+  <meta property="og:title" content="How to read your old messages on a new browser · socialpause">
+  <meta property="og:description" content="Your private key lives in one browser. Here is how to bring it to the next one.">
+  <meta property="og:url" content="https://socialpause.github.io/blogs/how-to-read-old-messages-on-a-new-device/">
+  <meta property="og:image" content="https://socialpause.github.io/assets/img/logo-lockup.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#17150f">
+  <link rel="icon" type="image/png" href="../../assets/img/logo-mark.png">
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+  <link rel="dns-prefetch" href="https://www.gstatic.com">
+  <link rel="stylesheet" href="../../assets/css/styles.css?v=2026.12.31.14">
+</head>
+<body data-page="blog" data-root="../../">
+<header id="site-header" class="site-header"></header>
+<div class="layout">
+  <aside id="site-sidebar" class="sidebar"></aside>
+  <main class="main">
+    <div class="page-narrow">
+      <a class="back-link" href="../">&larr; All posts</a>
+      <article class="article card">
+        <div class="post-top"><span class="tag">Guide</span><span>31 December 2026</span><span>&middot;</span><span>1 min read</span></div>
+        <h1>How to read your old messages on a new browser</h1>
+
+<p class="lede">Your private key lives in one browser. Here is how to bring it to the next one.</p>
+
+<h2>Why the new browser cannot read them</h2>
+<p>Messages are encrypted with a key that only your browser has. A fresh browser has no key, so it sees the ciphertext and cannot open it. Nothing is lost — the messages are still there, waiting for the key.</p>
+
+<h2>Way 1 — restore code (easiest)</h2>
+<ol>
+  <li>Open <a href="../../settings/">Settings</a> on the browser that <strong>does</strong> have your key.</li>
+  <li>Under <strong>Restore code</strong>, press <strong>Create code</strong>. A code like <code>ABCDE-FGHJK</code> appears — copy it.</li>
+  <li>On the new browser, open Settings → <strong>Restore code</strong> → paste the code → <strong>Restore</strong>.</li>
+  <li>The page reloads and your old messages open.</li>
+</ol>
+<p>The code is never sent to us. It is used on your device to unlock a scrambled copy of your key; without the code that copy is useless.</p>
+
+<h2>Way 2 — key backup file</h2>
+<ol>
+  <li>Settings → <strong>Back up key</strong> → a file <code>socialpause-key-….json</code> is downloaded.</li>
+  <li>On the new browser: Settings → <strong>Restore key</strong> → pick that file.</li>
+</ol>
+<p>Keep the file private — it <em>is</em> your key.</p>
+
+<h2>Which browser is signed in?</h2>
+<p>Settings → <strong>Where you're logged in</strong> lists every browser with a label and a time, so you can see where your key still lives.</p>
+
+<h2>If you lost every copy</h2>
+<p>Old messages cannot be decrypted any more — that is what end-to-end encryption means. New messages work normally: a fresh key is created for the new browser. Messages also disappear 24 hours after they were sent, so this only matters for today's conversation.</p>
+
+      </article>
+      <nav class="post-nav">
+        <a href="../why-messages-should-expire/" style="text-align:right"><span class="pn-label">Older &rarr;</span><span class="pn-title">Why your messages should have an expiry date</span></a>
+      </nav>
+    </div>
+  </main>
+</div>
+<footer id="site-footer" class="site-footer"></footer>
+<script>
+  // Shown only when the file is opened straight from disk (file://), where ES modules cannot load.
+  if (location.protocol === "file:") {
+    document.addEventListener("DOMContentLoaded", function () {
+      var n = document.createElement("div");
+      n.className = "notice danger file-notice";
+      n.innerHTML = "<strong>Opened as a file.</strong> This app needs http(s) — browsers block JavaScript modules on <code>file://</code>, so sign-in and the header cannot run. Deploy the folder to GitHub Pages, or serve it locally.";
+      document.body.insertBefore(n, document.body.firstChild);
+    });
+  }
+</script>
+<script type="module" src="../../assets/js/shell.js"></script>
+</body>
+</html>

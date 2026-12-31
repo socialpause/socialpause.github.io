@@ -8,12 +8,14 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#17150f">
   <link rel="icon" type="image/png" href="../assets/img/logo-mark.png">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="apple-touch-icon" href="../assets/img/icon-192.png">
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
   <link rel="dns-prefetch" href="https://www.gstatic.com">
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.0.0/firebase-app.js">
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.0.0/firebase-auth.js">
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js">
-  <link rel="stylesheet" href="../assets/css/styles.css?v=2026.12.30.28">
+  <link rel="stylesheet" href="../assets/css/styles.css?v=2026.12.31.14">
 </head>
 <body data-page="chess" data-root="../">
 <header id="site-header" class="site-header"></header>
@@ -65,15 +67,25 @@
             </div>
 
             <div class="chess-opt">
-              <label>Board theme</label>
-              <div class="theme-preview-row">
-                <div class="chess-board theme-preview board-classic" id="theme-preview" aria-hidden="true"></div>
-                <div class="chip-row" id="opt-theme">
-                <button class="chip on" data-theme="classic" type="button"><span class="swatch" style="--sw-l:#efe7d4;--sw-d:#b6a986"><i></i></span>Classic</button>
-                <button class="chip" data-theme="walnut" type="button"><span class="swatch" style="--sw-l:#e6d3b3;--sw-d:#8b5e3c"><i></i></span>Walnut</button>
-                <button class="chip" data-theme="midnight" type="button"><span class="swatch" style="--sw-l:#9fb0c4;--sw-d:#33415c"><i></i></span>Midnight</button>
-                <button class="chip" data-theme="ice" type="button"><span class="swatch" style="--sw-l:#eef4f8;--sw-d:#9fc4d8"><i></i></span>Ice</button>
-                </div>
+              <label>Your board theme</label>
+              <p class="muted small" style="margin:-4px 0 8px">Only you see your board — each player picks their own.</p>
+              <div class="theme-grid" id="opt-theme">
+                <button class="theme-card on" data-theme="classic" type="button">
+                  <span class="mini-board board-classic" aria-hidden="true"><i class="l"></i><i class="d"></i><i class="l"></i><i class="d"></i><i class="d"></i><i class="l"></i><i class="d"></i><i class="l"></i><i class="l"></i><i class="d"></i><i class="l"></i><i class="d"></i><i class="d"></i><i class="l"></i><i class="d"></i><i class="l"></i></span>
+                  <span class="theme-name">Classic</span>
+                </button>
+                <button class="theme-card" data-theme="walnut" type="button">
+                  <span class="mini-board board-walnut" aria-hidden="true"><i class="l"></i><i class="d"></i><i class="l"></i><i class="d"></i><i class="d"></i><i class="l"></i><i class="d"></i><i class="l"></i><i class="l"></i><i class="d"></i><i class="l"></i><i class="d"></i><i class="d"></i><i class="l"></i><i class="d"></i><i class="l"></i></span>
+                  <span class="theme-name">Walnut</span>
+                </button>
+                <button class="theme-card" data-theme="midnight" type="button">
+                  <span class="mini-board board-midnight" aria-hidden="true"><i class="l"></i><i class="d"></i><i class="l"></i><i class="d"></i><i class="d"></i><i class="l"></i><i class="d"></i><i class="l"></i><i class="l"></i><i class="d"></i><i class="l"></i><i class="d"></i><i class="d"></i><i class="l"></i><i class="d"></i><i class="l"></i></span>
+                  <span class="theme-name">Midnight</span>
+                </button>
+                <button class="theme-card" data-theme="ice" type="button">
+                  <span class="mini-board board-ice" aria-hidden="true"><i class="l"></i><i class="d"></i><i class="l"></i><i class="d"></i><i class="d"></i><i class="l"></i><i class="d"></i><i class="l"></i><i class="l"></i><i class="d"></i><i class="l"></i><i class="d"></i><i class="d"></i><i class="l"></i><i class="d"></i><i class="l"></i></span>
+                  <span class="theme-name">Ice</span>
+                </button>
               </div>
             </div>
 
@@ -96,15 +108,21 @@
               </div>
             </div>
 
-            <button class="btn btn-primary" id="start-game" type="button">Start game</button>
+            <button class="btn btn-primary" id="start-game" type="button">Start game with the bot</button>
           </div>
 
           <div class="chess-card">
-            <h2>Join a game</h2>
-            <p class="muted small">Got a code from a friend? Type it here.</p>
+            <h2>Play with a friend</h2>
+            <p class="muted small">Create a room and share the 6-character code, or type the code a friend sent you.</p>
+
+            <div class="room-row">
+              <button class="btn btn-primary" id="create-room-btn" type="button">Create room</button>
+              <span class="muted small">You get a code to share.</span>
+            </div>
+
             <div class="chess-join">
               <input type="text" id="join-code" maxlength="6" placeholder="ABC123" autocomplete="off" spellcheck="false" aria-label="Room code">
-              <button class="btn" id="join-btn" type="button">Join</button>
+              <button class="btn" id="join-btn" type="button">Join with code</button>
             </div>
           </div>
         </div>
@@ -146,6 +164,8 @@
             <div class="chess-controls">
               <div class="chess-status" id="chess-status">Loading…</div>
               <div class="chess-actions">
+                <button class="btn btn-sm" id="hint-btn" type="button">Hint</button>
+                <button class="btn btn-sm" id="undo-btn" type="button">Undo</button>
                 <button class="btn btn-sm" id="resign-btn" type="button">Resign</button>
                 <button class="btn btn-sm" id="rematch-btn" type="button" hidden>Rematch</button>
                 <button class="btn btn-sm" id="new-game" type="button">New game</button>
@@ -176,7 +196,7 @@
   </main>
 </div>
 <footer id="site-footer" class="site-footer"></footer>
-<script type="module" src="../assets/js/shell.js?v=2026.12.30.28"></script>
-<script type="module" src="../assets/js/page-chess.js?v=2026.12.30.28"></script>
+<script type="module" src="../assets/js/shell.js?v=2026.12.31.14"></script>
+<script type="module" src="../assets/js/page-chess.js?v=2026.12.31.14"></script>
 </body>
 </html>

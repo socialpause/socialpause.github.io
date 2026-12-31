@@ -86,30 +86,47 @@ export async function signInWithGoogle() {
  * The verification step is Google itself: reauthenticateWithPopup makes the person
  * prove they control the Google account that owns this profile, before anything is deleted.
  */
+/** chatId is the two uids sorted, joined with "_" (same rule as crypto.js chatIdFor). */
+function chatIdOf(a, b) {
+  return [a, b].sort().join("_");
+}
+
 export async function deleteMyAccount(uid) {
   const provider = new fb.authMod.GoogleAuthProvider();
   provider.setCustomParameters({ prompt: "consent" });
   await fb.authMod.reauthenticateWithPopup(fb.auth.currentUser, provider);
 
-  // messages this user sent, plus the chat records they belong to
-  const chats = await fs.getDocs(fs.query(
-    fs.collection("chats"),
-    fs.where("participants", "array-contains", uid)
-  ));
-  for (const chat of chats.docs) {
-    const msgs = await fs.getDocs(fs.collection("chats", chat.id, "messages"));
-    for (const m of msgs.docs) {
-      if (m.data().senderId === uid) {
-        await fs.deleteDoc(fs.doc("chats", chat.id, "messages", m.id));
+  // messages this user sent, plus the chat records they belong to.
+  // A collection query on /chats is refused by the rules (they read the document id),
+  // so we build the chat ids from the friend list instead — a plain document read.
+  const friendSnap = await fs.getDocs(fs.collection("users", uid, "friends"));
+  const chatIds = friendSnap.docs.map((f) => chatIdOf(uid, f.id));
+  for (const chatId of chatIds) {
+    try {
+      const msgs = await fs.getDocs(fs.collection("chats", chatId, "messages"));
+      for (const m of msgs.docs) {
+        if (m.data().senderId === uid) {
+          await fs.deleteDoc(fs.doc("chats", chatId, "messages", m.id));
+        }
       }
+      await fs.deleteDoc(fs.doc("chats", chatId));
+    } catch (e) {
+      console.warn("chat cleanup skipped", chatId, e && e.code);
     }
-    await fs.deleteDoc(fs.doc("chats", chat.id));
   }
 
   // friend list
   const friends = await fs.getDocs(fs.collection("users", uid, "friends"));
   for (const f of friends.docs) {
     await fs.deleteDoc(fs.doc("users", uid, "friends", f.id));
+  }
+
+  // device list + the encrypted key backup
+  for (const sub of ["devices", "keyBackup", "requests"]) {
+    try {
+      const snap = await fs.getDocs(fs.collection("users", uid, sub));
+      for (const d of snap.docs) await fs.deleteDoc(fs.doc("users", uid, sub, d.id));
+    } catch (e) { /* best effort */ }
   }
 
   // profile
@@ -282,10 +299,52 @@ export async function cancelFriendRequest(uid, toUid) {
 }
 
 /** Accept: both people become friends, and the request disappears. */
+/**
+ * Write one side of a friendship.
+ * `setDoc` on a document that already exists is an *update*, and the older rules
+ * denied updates on friend documents — which left a half-finished accept stuck
+ * forever. Deleting and re-creating is allowed under both rule versions.
+ */
+async function writeFriendDoc(ref, stamp) {
+  try {
+    await fs.setDoc(ref, stamp);
+  } catch (e) {
+    if (!e || e.code !== "permission-denied") throw e;
+    await fs.deleteDoc(ref).catch(() => {});
+    await fs.setDoc(ref, stamp);
+  }
+}
+
 export async function acceptFriendRequest(uid, fromUid) {
-  await fs.setDoc(fs.doc("users", uid, "friends", fromUid), { createdAt: fs.serverTimestamp() });
-  await fs.setDoc(fs.doc("users", fromUid, "friends", uid), { createdAt: fs.serverTimestamp() });
-  await fs.deleteDoc(fs.doc("users", uid, "requests", fromUid));
+  const reqRef = fs.doc("users", uid, "requests", fromUid);
+
+  // is the request still there? (answered or withdrawn requests look the same in the UI)
+  let pending = true;
+  try { pending = (await fs.getDoc(reqRef)).exists(); } catch (e) { pending = true; }
+
+  // nothing to accept any more — say so instead of leaving half a friendship behind
+  if (!pending) {
+    throw new Error("That request is no longer pending — it was already answered or withdrawn.");
+  }
+
+  const stamp = { createdAt: fs.serverTimestamp() };
+
+  // our side of the friendship — create, or rewrite if a previous attempt left it behind
+  try {
+    await writeFriendDoc(fs.doc("users", uid, "friends", fromUid), stamp);
+  } catch (e) {
+    throw new Error("Could not add the friend to your list (" + (e.code || e.message) + ").");
+  }
+
+  // their side — allowed by the rules only while their request is in our inbox
+  try {
+    await writeFriendDoc(fs.doc("users", fromUid, "friends", uid), stamp);
+  } catch (e) {
+    throw new Error("Your side was saved, but their list was blocked (" + (e.code || e.message) + "). Publish the latest firestore.rules and press Accept again.");
+  }
+
+  // the request is answered, so it goes away
+  await fs.deleteDoc(reqRef).catch(() => {});
 }
 
 export async function declineFriendRequest(uid, fromUid) {

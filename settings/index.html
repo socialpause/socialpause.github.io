@@ -8,9 +8,11 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#17150f">
   <link rel="icon" type="image/png" href="../assets/img/logo-mark.png">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="apple-touch-icon" href="../assets/img/icon-192.png">
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
   <link rel="dns-prefetch" href="https://www.gstatic.com">
-  <link rel="stylesheet" href="../assets/css/styles.css?v=2026.12.30.28">
+  <link rel="stylesheet" href="../assets/css/styles.css?v=2026.12.31.14">
 </head>
 <body data-page="settings" data-root="../">
 <header id="site-header" class="site-header"></header>
@@ -30,6 +32,24 @@
       </div>
 
       <div id="settings-body" class="hidden">
+
+        <div class="settings-hero">
+          <img class="avatar avatar-56" id="set-avatar" src="../assets/avatars/avatar-1.svg" alt="">
+          <div class="sh-text">
+            <div class="sh-name" id="set-name">—</div>
+            <div class="sh-sub" id="set-sub">—</div>
+          </div>
+          <a class="btn btn-sm" href="../profile/">Edit profile</a>
+        </div>
+
+        <nav class="settings-nav" aria-label="Settings sections">
+          <a href="#security-card">Security</a>
+          <a href="#devices-card">Devices</a>
+          <a href="#restore-code-card">Restore code</a>
+          <a href="#appearance-card">Appearance</a>
+          <a href="#cache-card">Cache</a>
+          <a href="#account-card">Account</a>
+        </nav>
 
         <div class="card" id="security-card">
           <h2>Privacy &amp; security</h2>
@@ -82,7 +102,43 @@
           </div>
         </div>
 
-        <div class="card">
+        <div class="card" id="devices-card">
+          <h2>Where you're logged in</h2>
+          <p class="muted small">Every browser signed in to your account. Only a label and a time — no location, no IP address.</p>
+          <div id="device-list" class="device-list"><div class="muted small">Loading…</div></div>
+        </div>
+
+        <div class="card" id="restore-code-card">
+          <h2>Restore code</h2>
+          <p class="muted small">Get your old messages on another browser without the key file. Create a code here, then type it on the other device. The code is never sent to us — only you have it.</p>
+
+          <div class="settings-row">
+            <div>
+              <div class="sr-label">Create a restore code</div>
+              <div class="sr-desc">Encrypts your key with a one-time code. The code is shown once — copy it.</div>
+            </div>
+            <button class="btn btn-sm btn-primary" id="make-code" type="button">Create code</button>
+          </div>
+
+          <div id="code-out" class="code-out hidden">
+            <div class="code" id="code-value">-----</div>
+            <button class="btn btn-sm" id="code-copy" type="button">Copy code</button>
+            <p class="muted small">Type this on the other browser in <strong>Restore from code</strong>. Anyone with this code can read your messages — keep it private.</p>
+          </div>
+
+          <div class="settings-row">
+            <div>
+              <div class="sr-label">Restore from code</div>
+              <div class="sr-desc">Enter a code you created on another browser.</div>
+            </div>
+            <div class="code-in">
+              <input type="text" id="code-input" placeholder="ABCDE-FGHJK" autocomplete="off" spellcheck="false" aria-label="Restore code">
+              <button class="btn btn-sm" id="use-code" type="button">Restore</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" id="appearance-card">
           <h2>Appearance</h2>
           <div class="settings-row">
             <div>
@@ -107,7 +163,7 @@
           </div>
         </div>
 
-        <div class="card">
+        <div class="card" id="cache-card">
           <h2>Local cache</h2>
           <p class="muted small">Decrypted messages are stored in this browser's IndexedDB so your history loads instantly. Nothing here is shared with the server.</p>
           <div class="settings-row">
@@ -148,7 +204,7 @@
           </div>
         </div>
 
-        <div class="card">
+        <div class="card" id="account-card">
           <h2>Account</h2>
           <div class="settings-row">
             <div>
@@ -166,11 +222,28 @@
           </div>
         </div>
 
+        <div class="settings-links">
+          <a href="../privacy/">Privacy</a>
+          <a href="../terms/">Terms</a>
+          <a href="../faq/">FAQ</a>
+          <a href="../contact/">Contact</a>
+          <a href="../about/">About</a>
+        </div>
+
         <div class="modal hidden" id="delete-modal" role="dialog" aria-modal="true" aria-labelledby="delete-title">
-          <div class="modal-card">
+          <div class="modal-card danger">
+            <div class="modal-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/><path d="M10 11v6M14 11v6"/></svg>
+            </div>
             <h2 id="delete-title">Delete your account?</h2>
-            <p class="muted small">This removes your profile, your friend list and every message you sent. It cannot be undone. Google will ask you to confirm you are the account holder before anything is deleted.</p>
-            <p class="muted small">Type your username to continue.</p>
+            <p class="modal-lead">This cannot be undone. Google will ask you to confirm you are the account holder before anything is deleted.</p>
+            <ul class="modal-list">
+              <li>Your profile and @username</li>
+              <li>Your friend list and pending requests</li>
+              <li>Every message you sent</li>
+              <li>Your devices and restore code</li>
+            </ul>
+            <label class="modal-label" for="delete-username">Type your username to confirm</label>
             <input type="text" id="delete-username" placeholder="your_username" autocomplete="off" spellcheck="false" aria-label="Type your username to confirm">
             <p class="err hidden" id="delete-error"></p>
             <div class="modal-actions">
@@ -182,12 +255,20 @@
 
         <div class="modal hidden" id="logout-modal" role="dialog" aria-modal="true" aria-labelledby="logout-title">
           <div class="modal-card">
-            <h2 id="logout-title">Log out?</h2>
-            <p class="muted small">Your chats stay until they expire, but you will have to sign in with Google again. Type your username to confirm.</p>
+            <div class="modal-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 012 2v14a2 2 0 01-2 2h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg>
+            </div>
+            <h2 id="logout-title">Log out of this browser?</h2>
+            <p class="modal-lead">Your chats stay until they expire. You will sign in with Google again to come back.</p>
+            <ul class="modal-list">
+              <li>Your private key stays on this device</li>
+              <li>Messages still delete after 24 hours</li>
+            </ul>
+            <label class="modal-label" for="logout-username">Type your username to confirm</label>
             <input type="text" id="logout-username" placeholder="your_username" autocomplete="off" spellcheck="false" aria-label="Type your username to confirm">
             <p class="err hidden" id="logout-error"></p>
             <div class="modal-actions">
-              <button class="btn" id="logout-cancel" type="button">Cancel</button>
+              <button class="btn" id="logout-cancel" type="button">Stay signed in</button>
               <button class="btn btn-danger" id="logout-confirm" type="button" disabled>Log out</button>
             </div>
           </div>
@@ -197,7 +278,7 @@
   </main>
 </div>
 <footer id="site-footer" class="site-footer"></footer>
-<script type="module" src="../assets/js/shell.js?v=2026.12.30.28"></script>
-<script type="module" src="../assets/js/page-settings.js?v=2026.12.30.28"></script>
+<script type="module" src="../assets/js/shell.js?v=2026.12.31.14"></script>
+<script type="module" src="../assets/js/page-settings.js?v=2026.12.31.14"></script>
 </body>
 </html>

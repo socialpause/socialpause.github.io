@@ -1,8 +1,10 @@
 // Settings page — cache export/clear, key backup/restore, theme, logout.
 
-import { state, authReady, toast, winterOn, setWinter, ROOT } from "./shell.js";
+import { state, authReady, toast, winterOn, setWinter, ROOT, avatarUrl } from "./shell.js";
 import { signOutUser, getLocalPrivateKey, saveLocalPrivateKey, fs, deleteMyAccount } from "./firebase.js";
 import { idbGetAll, idbClear, idbDelete } from "./idb.js";
+import { makeRestoreCode, normalizeCode, wrapWithCode, unwrapWithCode } from "./keybackup.js";
+import { listDevices, forgetDevice } from "./devices.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -25,6 +27,18 @@ async function refreshCacheCount() {
   } catch (e) {
     $("cache-count").textContent = "?";
   }
+}
+
+/** The little profile strip at the top of Settings. */
+function fillHero(st) {
+  const p = st.profile;
+  if (!p) return;
+  const av = $("set-avatar");
+  if (av) av.src = avatarUrl(p.avatar);
+  const name = $("set-name");
+  if (name) name.textContent = p.displayName;
+  const sub = $("set-sub");
+  if (sub) sub.textContent = "@" + p.username + (p.bio ? " · " + p.bio : "");
 }
 
 /** Privacy & security dashboard: real state, not a green tick for decoration. */
@@ -58,6 +72,94 @@ async function renderSecurity(st) {
   set("sec-account", "Signed in with Google as " + email + verified + ". Delete your account any time below.", "ok");
 }
 
+
+// ---------------------------------------------------------------------------
+// where you're logged in
+// ---------------------------------------------------------------------------
+function ago(ms) {
+  if (!ms) return "unknown";
+  const s = Math.max(0, Math.round((Date.now() - ms) / 1000));
+  if (s < 60) return "just now";
+  if (s < 3600) return Math.round(s / 60) + " min ago";
+  if (s < 86400) return Math.round(s / 3600) + " h ago";
+  return new Date(ms).toLocaleDateString();
+}
+
+async function renderDevices(st) {
+  const box = $("device-list");
+  if (!box) return;
+  const rows = await listDevices(st.user.uid);
+  if (!rows.length) {
+    box.innerHTML = '<div class="muted small">No other browser is signed in.</div>';
+    return;
+  }
+  box.innerHTML = rows.map((d) => `
+    <div class="device-row${d.thisOne ? " this" : ""}">
+      <div class="device-text">
+        <div class="sr-label">${d.label}${d.thisOne ? ' <span class="device-tag">this device</span>' : ""}</div>
+        <div class="sr-desc">Last active ${ago(d.lastSeen)}</div>
+      </div>
+      ${d.thisOne ? "" : `<button class="btn btn-sm" data-forget="${d.id}" type="button">Remove</button>`}
+    </div>`).join("");
+
+  box.querySelectorAll("[data-forget]").forEach((b) => b.addEventListener("click", async () => {
+    b.disabled = true;
+    try { await forgetDevice(st.user.uid, b.dataset.forget); toast("Removed from the list."); renderDevices(st); }
+    catch (e) { toast("Could not remove: " + (e.message || e.code)); b.disabled = false; }
+  }));
+}
+
+// ---------------------------------------------------------------------------
+// restore code
+// ---------------------------------------------------------------------------
+function wireRestoreCode(st) {
+  const makeBtn = $("make-code");
+  const useBtn = $("use-code");
+  const input = $("code-input");
+  if (!makeBtn || !useBtn) return;
+
+  makeBtn.addEventListener("click", async () => {
+    makeBtn.disabled = true;
+    try {
+      const jwk = await getLocalPrivateKey(st.user.uid);
+      if (!jwk) { toast("No key on this browser — open a chat first, or restore your key file."); return; }
+      const code = makeRestoreCode();
+      const blob = await wrapWithCode(jwk, code);
+      await fs.setDoc(fs.doc("users", st.user.uid, "keyBackup", "current"), {
+        blob, updatedAt: fs.serverTimestamp()
+      });
+      $("code-value").textContent = code;
+      $("code-out").classList.remove("hidden");
+      toast("Restore code created — copy it now, it is shown only once.");
+    } catch (e) {
+      toast("Could not create the code: " + (e.message || e.code));
+    } finally { makeBtn.disabled = false; }
+  });
+
+  $("code-copy")?.addEventListener("click", async () => {
+    const code = $("code-value").textContent;
+    try { await navigator.clipboard.writeText(code); toast("Code copied."); }
+    catch (e) { toast(code); }
+  });
+
+  useBtn.addEventListener("click", async () => {
+    const code = normalizeCode(input.value);
+    if (code.length < 8) return toast("That code looks too short.");
+    useBtn.disabled = true;
+    try {
+      const snap = await fs.getDoc(fs.doc("users", st.user.uid, "keyBackup", "current"));
+      if (!snap.exists()) { toast("No restore code has been created yet. Create one on the browser that has your key."); return; }
+      const jwk = await unwrapWithCode(snap.data().blob, code);
+      if (jwk.kty !== "EC" || jwk.crv !== "P-256" || !jwk.d) throw new Error("That did not decrypt to a key.");
+      await saveLocalPrivateKey(st.user.uid, jwk);
+      toast("Key restored — reloading your messages…");
+      setTimeout(() => location.reload(), 700);
+    } catch (e) {
+      toast("That code did not work — check it and try again.");
+    } finally { useBtn.disabled = false; }
+  });
+}
+
 async function boot() {
   const st = await authReady();
   if (!st.ready) return;
@@ -69,8 +171,11 @@ async function boot() {
   if (!st.profile) { location.href = ROOT + "setup/"; return; }
 
   $("settings-body").classList.remove("hidden");
+  fillHero(st);
   refreshCacheCount();
   renderSecurity(st);
+  renderDevices(st);
+  wireRestoreCode(st);
 
   const myUid = st.user.uid;
   const myUsername = (st.profile.username || "").toLowerCase();

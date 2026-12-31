@@ -2,7 +2,7 @@
 
 import { state, authReady, esc, avatarUrl, toast, ROOT } from "./shell.js";
 import {
-  fs, getMyProfile, getFriends, getLocalPrivateKey, ensureIdentity,
+  fs, getMyProfile, getFriends, getLocalPrivateKey, saveLocalPrivateKey, ensureIdentity,
   isFriend, sendFriendRequest, hasSentRequest
 } from "./firebase.js";
 import { deriveSharedKey, encryptText, decryptText, chatIdFor } from "./crypto.js";
@@ -39,6 +39,26 @@ let peopleUnsubs = [];
 let notifyOn = false;
 
 // ---- local prefs -----------------------------------------------------------
+// names you give people and chats you pinned — both live only in this browser
+const NICK_KEY = "sp-nicknames";
+const PIN_KEY = "sp-pins";
+let nicknames = loadMap(NICK_KEY, "{}");
+let pins = loadMap(PIN_KEY, "[]");
+
+function nickOf(uid) { return nicknames[uid] || ""; }
+function nameOf(u) { return nickOf(u.uid) || u.displayName; }
+function setNick(uid, name) {
+  const clean = String(name || "").trim().slice(0, 24);
+  if (clean) nicknames[uid] = clean; else delete nicknames[uid];
+  saveMap(NICK_KEY, nicknames);
+}
+function isPinned(uid) { return pins.includes(uid); }
+function togglePin(uid) {
+  if (isPinned(uid)) pins = pins.filter((x) => x !== uid);
+  else pins.push(uid);
+  saveMap(PIN_KEY, pins);
+}
+
 const readKey = "sp-lastread";
 const muteKey = "sp-mute";
 
@@ -210,8 +230,11 @@ function updatePersonRow(uid) {
   const st = peopleState.get(uid) || {};
   const sub = row.querySelector(".pr-sub");
   const badge = row.querySelector(".pr-badge");
-  if (sub) sub.textContent = st.typing ? "typing…" : sub.dataset.handle;
-  if (sub) sub.classList.toggle("typing", !!st.typing);
+  if (sub) {
+    sub.textContent = st.typing ? "typing…" : "";
+    sub.hidden = !st.typing;
+    sub.classList.toggle("typing", !!st.typing);
+  }
   if (badge) {
     badge.textContent = st.unread ? String(st.unread) : "";
     badge.hidden = !st.unread;
@@ -230,16 +253,16 @@ async function renderPeople(filter = "") {
   const f = filter.trim().toLowerCase();
   const rows = [];
 
-  if (APP_CONFIG.authorUid && APP_CONFIG.authorUid !== myUid()) {
-    const author = await getMyProfile(APP_CONFIG.authorUid).catch(() => null);
-    if (author) rows.push(personLink(author, "Pinned · Message the Author", true));
-  }
-
   let profiles = [];
   try {
     const ids = await getFriends(myUid());
     profiles = (await Promise.all(ids.map((id) => getMyProfile(id).catch(() => null)))).filter(Boolean);
-    profiles.sort((a, b) => (a.displayName || "").localeCompare(b.displayName || ""));
+    // pinned chats first, then by name (the name you gave them counts)
+    profiles.sort((a, b) => {
+      const pa = isPinned(a.uid) ? 0 : 1, pb = isPinned(b.uid) ? 0 : 1;
+      if (pa !== pb) return pa - pb;
+      return nameOf(a).localeCompare(nameOf(b));
+    });
     for (const u of profiles) {
       if (f && !(u.displayName || "").toLowerCase().includes(f) && !(u.username || "").toLowerCase().includes(f)) continue;
       rows.push(personLink(u, "@" + u.username, u.uid === peerUid));
@@ -260,16 +283,19 @@ async function renderPeople(filter = "") {
 }
 
 function personLink(u, sub, active) {
-  const cid = chatIdFor(myUid(), u.uid);
   const st = peopleState.get(u.uid) || {};
-  return `<a class="person-row${active ? " active" : ""}" data-uid="${esc(u.uid)}" href="${ROOT}chat/?u=${encodeURIComponent(u.uid)}">
-      <img class="avatar avatar-40" src="${avatarUrl(u.avatar)}" alt="">
-      <span class="pr-text">
-        <span class="pr-name">${esc(u.displayName)}</span>
-        <span class="pr-sub" data-handle="${esc(sub)}">${esc(sub)}</span>
-      </span>
+  const pinned = isPinned(u.uid);
+  return `<div class="person-row${active ? " active" : ""}${pinned ? " pinned" : ""}" data-uid="${esc(u.uid)}">
+      <a class="pr-main" href="${ROOT}chat/?u=${encodeURIComponent(u.uid)}">
+        <img class="avatar avatar-40" src="${avatarUrl(u.avatar)}" alt="">
+        <span class="pr-text">
+          <span class="pr-name">${esc(nameOf(u))}</span>
+          <span class="pr-sub" hidden></span>
+        </span>
+      </a>
+      <button class="pr-pin-btn${pinned ? " on" : ""}" type="button" data-pin="${esc(u.uid)}" title="${pinned ? "Unpin" : "Pin to top"}" aria-label="${pinned ? "Unpin" : "Pin to top"}" aria-pressed="${pinned}">${pinned ? "📌" : "📍"}</button>
       <span class="pr-badge" ${st.unread ? "" : "hidden"}>${st.unread || ""}</span>
-    </a>`;
+    </div>`;
 }
 
 // ---------- switching chats without a page load ---------------------------
@@ -296,6 +322,7 @@ async function switchChat(uid) {
 window.addEventListener("popstate", () => {
   const u = new URLSearchParams(location.search).get("u") || "";
   if (u && u !== peerUid) { peerUid = u; openChat(u); }
+  else if (!u && peerUid) { closeChat(); }
 });
 
 // ---------- rendering ------------------------------------------------------
@@ -347,8 +374,28 @@ function renderMessages() {
          </div>`;
 
     const quoted = m.reply
-      ? `<span class="msg-reply"><span class="mr-who">${m.reply.s === myUid() ? "You" : esc(peer ? peer.displayName : "them")}</span>${esc(m.reply.t)}</span>`
+      ? `<span class="msg-reply"><span class="mr-who">${m.reply.s === myUid() ? "You" : esc(peer ? nameOf(peer) : "them")}</span>${esc(m.reply.t)}</span>`
       : "";
+
+    if (m.chess) {
+      const accept = mine
+        ? `<span class="ccm-wait">Waiting for them to accept…</span>`
+        : `<a class="btn btn-sm btn-primary" href="${ROOT}chess/?room=${encodeURIComponent(m.chess)}" data-ccm-accept="${esc(m.chess)}">Accept</a>
+           <button class="btn btn-sm" type="button" data-ccm-decline="${esc(m.id)}">Decline</button>`;
+      return `${divider}<div class="msg-row ${mine ? "mine" : "theirs"}" data-id="${esc(m.id)}">
+          ${avatar}
+          <div class="chess-challenge${mine ? " mine" : ""}">
+            <div class="ccm-head">
+              <span class="ccm-icon" aria-hidden="true">♟</span>
+              <div>
+                <div class="ccm-title">Chess challenge</div>
+                <div class="ccm-sub">${mine ? "Sent to " + esc(peer ? nameOf(peer) : "them") : "From " + esc(peer ? nameOf(peer) : "them")} · code <strong>${esc(m.chess)}</strong></div>
+              </div>
+            </div>
+            <div class="ccm-actions">${accept}</div>
+          </div>
+        </div>`;
+    }
 
     const meta = m.pending
       ? `<span class="msg-meta pending">Sending…</span>`
@@ -375,16 +422,98 @@ function tickExpiry() {
   });
 }
 
+async function startFreshKey() {
+  const ok = window.confirm(
+    "Start with a new key on this browser?\n\n" +
+    "Messages sent before today cannot be read here — but you can chat normally from now on."
+  );
+  if (!ok) return;
+  try {
+    myPrivateJwk = await ensureIdentity(myUid(), state.profile);
+    toast("New key created on this browser.");
+    setTimeout(() => location.reload(), 500);
+  } catch (e) {
+    toast("Could not create a key: " + (e.message || e.code));
+  }
+}
+
+function closeChat() {
+  if (unsubMessages) { unsubMessages(); unsubMessages = null; }
+  if (unsubTyping) { unsubTyping(); unsubTyping = null; }
+  peer = null;
+  peerUid = "";
+  messages = [];
+  document.body.classList.remove("chat-open");
+  history.pushState({}, "", location.pathname);
+  $("chat-head").innerHTML = '<div class="ch-name muted">Pick someone to chat with</div>';
+  $("chat-body").innerHTML = '<div class="msg-empty">Select a friend from the left, or open someone\'s profile and press <strong>Message</strong>.</div>';
+  $("chat-composer").hidden = true;
+  document.querySelectorAll(".person-row").forEach((r) => r.classList.remove("active"));
+}
+
+function showRestorePopup() {
+  if (document.getElementById("restore-popup")) return;
+  const el = document.createElement("div");
+  el.id = "restore-popup";
+  el.className = "modal-backdrop";
+  el.innerHTML = `
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="rp-title">
+      <h3 id="rp-title">Restore old messages?</h3>
+      <p>This browser does not have your private key, so the messages from before cannot be read here.
+      You can bring the key back with a <strong>restore code</strong> or your key backup file.</p>
+      <div class="modal-actions">
+        <a class="btn btn-primary" href="${ROOT}settings/#restore-code-card">Enter restore code</a>
+        <button class="btn" id="rp-fresh" type="button">Start fresh</button>
+        <a class="btn btn-quiet" href="${ROOT}blogs/how-to-read-old-messages-on-a-new-device/">How to restore</a>
+      </div>
+      <button class="modal-dismiss" id="rp-close" type="button" aria-label="Close">✕</button>
+    </div>`;
+  document.body.appendChild(el);
+  el.querySelector("#rp-close").addEventListener("click", () => el.remove());
+  el.querySelector("#rp-fresh").addEventListener("click", () => { el.remove(); startFreshKey(); });
+  el.addEventListener("click", (e) => { if (e.target === el) el.remove(); });
+}
+
 function showKeyWarning() {
   const win = document.querySelector(".chat-window");
   if (!win || document.getElementById("key-warning")) return;
   const n = document.createElement("div");
   n.id = "key-warning";
   n.className = "notice warn key-warning";
-  n.innerHTML = 'This browser does not have your private key, so it cannot read your messages. ' +
-    '<a href="' + ROOT + 'settings/">Restore your key backup</a> in Settings — do not create a new one, ' +
-    'that would make the old messages unreadable for good.';
+  n.innerHTML = 'This browser has no private key yet, so messages from before cannot be read here. ' +
+    '<button class="btn btn-sm btn-primary" id="key-restore-btn" type="button">Restore key</button> ' +
+    '<input type="file" id="key-restore-file" accept="application/json,.json" hidden> ' +
+    '<button class="btn btn-sm" id="key-fresh-btn" type="button">Start fresh</button> ' +
+    '<a href="' + ROOT + 'settings/">Settings</a>';
   win.prepend(n);
+  document.getElementById("key-fresh-btn").addEventListener("click", startFreshKey);
+
+  try {
+    if (!sessionStorage.getItem("sp-restore-popup")) {
+      sessionStorage.setItem("sp-restore-popup", "1");
+      showRestorePopup();
+    }
+  } catch (e) { /* ignore */ }
+
+  const btn = document.getElementById("key-restore-btn");
+  const file = document.getElementById("key-restore-file");
+  btn.addEventListener("click", () => file.click());
+  file.addEventListener("change", async () => {
+    const f = file.files && file.files[0];
+    if (!f) return;
+    try {
+      const data = JSON.parse(await f.text());
+      const jwk = data.privateJwk || data;
+      if (jwk.kty !== "EC" || jwk.crv !== "P-256" || !jwk.d) throw new Error("That is not a socialpause key file.");
+      if (data.uid && data.uid !== myUid()) throw new Error("That key belongs to a different account.");
+      await saveLocalPrivateKey(myUid(), jwk);
+      toast("Key restored — reloading your messages…");
+      setTimeout(() => location.reload(), 700);
+    } catch (e) {
+      toast("Restore failed: " + (e.message || e));
+    }
+    file.value = "";
+  });
 }
 
 // ---------- conversation ---------------------------------------------------
@@ -408,34 +537,67 @@ async function openChat(uid) {
     return;
   }
   if (!peer.publicKey) {
-    $("chat-head").innerHTML = `<div class="ch-name">${esc(peer.displayName)}</div>`;
-    $("chat-body").innerHTML = `<div class="msg-empty">${esc(peer.displayName)} has not set up encryption keys yet, so you cannot message them.</div>`;
+    $("chat-head").innerHTML = `<div class="ch-name">${esc(nameOf(peer))}</div>`;
+    $("chat-body").innerHTML = `<div class="msg-empty">${esc(nameOf(peer))} has not set up encryption keys yet, so you cannot message them.</div>`;
     $("chat-composer").hidden = true;
     return;
   }
 
   chatId = chatIdFor(myUid(), uid);
+  document.body.classList.add("chat-open");
   firstSnapshot = true;
   seenMsgIds.clear();
   purgeTried.clear();
   $("chat-head").innerHTML = `
+    <button class="ch-back" id="ch-back" type="button" aria-label="Back to messages" title="Back to messages">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M11 6l-6 6 6 6"/></svg>
+    </button>
     <img class="avatar avatar-36" src="${avatarUrl(peer.avatar)}" alt="">
-    <div>
-      <div class="ch-name">${esc(peer.displayName)}</div>
-      <div class="ch-sub" id="ch-sub">@${esc(peer.username)}</div>
+    <div class="ch-id">
+      <div class="ch-name-row">
+        <div class="ch-name" id="ch-name">${esc(nameOf(peer))}</div>
+        <button class="ch-mini" id="chat-rename" type="button" title="Rename for yourself — they never see it" aria-label="Rename this chat">✎</button>
+      </div>
+      <div class="ch-sub" id="ch-sub" hidden></div>
     </div>
     <div class="ch-actions">
+      <button class="btn btn-icon ch-pin${isPinned(peer.uid) ? " on" : ""}" id="chat-pin" type="button" title="${isPinned(peer.uid) ? "Unpin chat" : "Pin chat to top"}" aria-label="${isPinned(peer.uid) ? "Unpin chat" : "Pin chat to top"}" aria-pressed="${isPinned(peer.uid)}">📌</button>
       <button class="btn btn-icon ch-mute${isMuted(chatId) ? " muted" : ""}" id="chat-mute" type="button" aria-label="${isMuted(chatId) ? "Unmute notifications" : "Mute notifications"}" title="${isMuted(chatId) ? "Unmute" : "Mute"}">
         ${isMuted(chatId)
           ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 8a6 6 0 10-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M4 4l16 16"/></svg>'
           : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 8a6 6 0 10-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>'}
       </button>
-      <a class="btn btn-sm ch-chess" href="${ROOT}chess/?u=${encodeURIComponent(peer.uid)}" title="Play chess with ${esc(peer.displayName)}">
+      <button class="btn btn-sm ch-chess" id="chat-chess" type="button" title="Send a chess challenge to ${esc(nameOf(peer))}">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6l-1 4h-4L9 3z"/><path d="M8 7h8l-1 5H9L8 7z"/><path d="M9 12h6l1 5H8l1-5z"/><path d="M7 17h10v4H7z"/></svg>
         <span>Chess</span>
-      </a>
+      </button>
       <a class="btn btn-sm" href="${ROOT}profile/?u=${encodeURIComponent(peer.uid)}">Profile</a>
     </div>`;
+
+  $("ch-back")?.addEventListener("click", closeChat);
+  $("chat-chess")?.addEventListener("click", sendChessChallenge);
+
+  $("chat-rename")?.addEventListener("click", () => {
+    const cur = nickOf(peer.uid) || "";
+    const next = window.prompt(`Name for ${peer.displayName} — only you will see it. Leave it empty to use their real name.`, cur);
+    if (next === null) return;
+    setNick(peer.uid, next);
+    $("ch-name").textContent = nameOf(peer);
+    const sub = $("ch-sub");
+    if (sub) { sub.textContent = ""; sub.hidden = true; }
+    renderPeople($("people-search").value);
+    toast(nickOf(peer.uid) ? "Saved — only you see this name." : "Name reset to their own.");
+  });
+  $("chat-pin")?.addEventListener("click", () => {
+    togglePin(peer.uid);
+    const on = isPinned(peer.uid);
+    const b = $("chat-pin");
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", String(on));
+    b.title = on ? "Unpin chat" : "Pin chat to top";
+    renderPeople($("people-search").value);
+    toast(on ? "Pinned to the top of your chats." : "Unpinned.");
+  });
 
   // Only friends can message. If they are not a friend yet, offer to send a request.
   const friends = await isFriend(myUid(), uid).catch(() => true);
@@ -443,7 +605,7 @@ async function openChat(uid) {
     $("chat-composer").hidden = true;
     const sent = await hasSentRequest(myUid(), uid).catch(() => false);
     $("chat-body").innerHTML = `<div class="msg-empty">
-        You and ${esc(peer.displayName)} are not friends yet.
+        You and ${esc(nameOf(peer))} are not friends yet.
         ${sent
           ? "Your friend request is waiting for them to accept."
           : `<button class="btn btn-sm btn-primary" id="ask-friend" type="button">Send friend request</button>`}
@@ -495,6 +657,7 @@ async function openChat(uid) {
       const cached = await idbGet("messages", d.id);
       let text = cached?.text;
       let reply = cached?.reply || null;
+      let chessCode = cached?.chess || null;
       if (text == null) {
         try {
           const plain = await decryptText(sharedKey, JSON.parse(data.payload));
@@ -505,6 +668,7 @@ async function openChat(uid) {
             if (env && typeof env === "object" && typeof env.t === "string") {
               text = env.t;
               reply = env.r && typeof env.r === "object" ? env.r : null;
+              chessCode = env.c && typeof env.c === "object" && typeof env.c.chess === "string" ? env.c.chess : null;
             } else {
               text = plain;
             }
@@ -512,7 +676,7 @@ async function openChat(uid) {
             text = plain;
           }
         } catch (e) {
-          text = "This message was encrypted with a key this browser does not have. Restore your key backup from Settings to read it.";
+          text = "🔒 Sent before this browser had your key — it cannot be read here.";
         }
         await idbPut("messages", {
           id: d.id,
@@ -520,6 +684,7 @@ async function openChat(uid) {
           senderId: data.senderId,
           text,
           reply,
+          chess: chessCode,
           createdAt: data.createdAt?.toMillis?.() || now,
           expiresAt
         });
@@ -529,6 +694,7 @@ async function openChat(uid) {
         senderId: data.senderId,
         text,
         reply,
+        chess: chessCode,
         createdAt: data.createdAt?.toMillis?.() || now,
         expiresAt,
         editedAt: data.editedAt?.toMillis?.() || 0
@@ -540,7 +706,7 @@ async function openChat(uid) {
     if (firstSnapshot) {
       for (const it of items) {
         if (it.senderId !== myUid() && !seenMsgIds.has(it.id) && !isMuted(chatId)) {
-          if (document.hidden) notify(peer ? peer.displayName : "New message", it.text.slice(0, 120));
+          if (document.hidden) notify(peer ? nameOf(peer) : "New message", it.text.slice(0, 120));
         }
       }
     }
@@ -560,15 +726,69 @@ async function openChat(uid) {
     if (!sub) return;
     const at = snap.exists() ? (snap.data().at?.toMillis?.() || 0) : 0;
     if (at && Date.now() - at < 6000) {
+      sub.hidden = false;
       sub.innerHTML = 'typing<span class="typing-dots" aria-hidden="true"><i></i><i></i><i></i></span>';
       sub.classList.add("typing");
     } else {
-      sub.textContent = "@" + peer.username;
+      sub.textContent = "";
+      sub.hidden = true;
       sub.classList.remove("typing");
     }
   });
 
   $("msg-input").focus();
+}
+
+function makeRoomCode() {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let out = "";
+  for (let i = 0; i < 6; i++) out += chars[Math.floor(Math.random() * chars.length)];
+  return out;
+}
+
+/** Creates a room and sends a challenge card into the chat. */
+async function sendChessChallenge() {
+  if (!sharedKey || !chatId || !peer) return;
+  const btn = $("chat-chess");
+  if (btn) btn.disabled = true;
+  try {
+    const code = makeRoomCode();
+    await fs.setDoc(fs.doc("games", code), {
+      code, host: myUid(), guest: null,
+      white: myUid(), black: null,
+      themeWhite: "classic", themeBlack: null,
+      timeControl: 0,
+      fen: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      moves: [], turn: "w",
+      clocks: { w: 0, b: 0 }, lastMoveAt: Date.now(),
+      status: "waiting",
+      createdAt: fs.serverTimestamp(), updatedAt: fs.serverTimestamp()
+    });
+
+    const now = Date.now();
+    const env = { v: 2, t: "♟ Chess challenge", c: { chess: code } };
+    const payload = JSON.stringify(await encryptText(sharedKey, JSON.stringify(env)));
+    const ref = await fs.addDoc(fs.collection("chats", chatId, "messages"), {
+      senderId: myUid(),
+      payload,
+      createdAt: fs.serverTimestamp(),
+      expiresAt: fs.Timestamp.fromMillis(now + TTL_MS)
+    });
+    await fs.setDoc(fs.doc("chats", chatId), {
+      participants: [myUid(), peerUid],
+      lastMessageAt: fs.serverTimestamp()
+    }, { merge: true });
+    await idbPut("messages", {
+      id: ref.id, chatId, senderId: myUid(), text: "♟ Chess challenge", chess: code,
+      createdAt: now, expiresAt: now + TTL_MS
+    });
+    toast("Chess challenge sent — room " + code);
+  } catch (e) {
+    console.error(e);
+    toast("Could not send the challenge: " + (e.code || e.message));
+  } finally {
+    if (btn) btn.disabled = false;
+  }
 }
 
 async function sendMessage() {
@@ -672,7 +892,7 @@ function startReply(id) {
   const m = messages.find((x) => x.id === id);
   if (!m || m.pending) return;
   replyTo = { id: m.id, text: m.text, senderId: m.senderId };
-  $("reply-quote").innerHTML = `<span class="mr-who">${m.senderId === myUid() ? "You" : esc(peer ? peer.displayName : "them")}</span>${esc(m.text.slice(0, 120))}`;
+  $("reply-quote").innerHTML = `<span class="mr-who">${m.senderId === myUid() ? "You" : esc(peer ? nameOf(peer) : "them")}</span>${esc(m.text.slice(0, 120))}`;
   $("reply-bar").classList.remove("hidden");
   closeAllMenus();
   $("msg-input").focus();
@@ -773,11 +993,19 @@ async function boot() {
   }
 
   $("people-list").addEventListener("click", (e) => {
-    const a = e.target.closest(".person-row[data-uid]");
-    if (!a) return;
+    const pinBtn = e.target.closest(".pr-pin-btn");
+    if (pinBtn) {
+      e.preventDefault();
+      const uid = pinBtn.dataset.pin;
+      togglePin(uid);
+      renderPeople($("people-search").value);
+      return;
+    }
+    const row = e.target.closest(".person-row[data-uid]");
+    if (!row) return;
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return; // let "open in new tab" work
     e.preventDefault();
-    switchChat(a.dataset.uid);
+    switchChat(row.dataset.uid);
   });
 
   $("people-search").addEventListener("input", (e) => renderPeople(e.target.value));
@@ -791,6 +1019,13 @@ async function boot() {
 
   // message options: ⋯ menu → Edit / Unsend
   $("chat-body").addEventListener("click", (e) => {
+    const decline = e.target.closest("[data-ccm-decline]");
+    if (decline) {
+      const row = decline.closest(".msg-row");
+      if (row) row.remove();
+      toast("Challenge declined.");
+      return;
+    }
     const more = e.target.closest("[data-more]");
     if (more) {
       const id = more.dataset.more;

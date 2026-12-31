@@ -54,13 +54,29 @@ service cloud.firestore {
       // removing them. Accepting writes both sides of the friendship.
       match /friends/{friendUid} {
         allow read: if isSelf(uid);
-        allow create: if friendUid != uid && (
+        // Accepting: you may add yourself to the other person's list only when they
+        // have a pending request in YOUR inbox — that request lives at
+        // users/<you>/requests/<them>, not the other way round.
+        // create *or* update: a half-finished accept (one side written, the other
+        // blocked by an old rule) must be completable, so an existing document can
+        // be rewritten under exactly the same conditions.
+        allow create, update: if friendUid != uid && (
           isSelf(uid)
           || (friendUid == request.auth.uid
-              && exists(/databases/$(database)/documents/users/$(uid)/requests/$(request.auth.uid)))
+              && exists(/databases/$(database)/documents/users/$(request.auth.uid)/requests/$(uid)))
         );
         allow delete: if isSelf(uid) || friendUid == request.auth.uid;
-        allow update: if false;
+      }
+
+      // --- devices: one small label per browser you are signed in on ----------
+      match /devices/{deviceId} {
+        allow read, write: if isSelf(uid);
+      }
+
+      // --- restore code: the private key encrypted with a one-time code --------
+      // The code never reaches the server, so this blob is useless without it.
+      match /keyBackup/{docId} {
+        allow read, write: if isSelf(uid);
       }
 
       // --- friend requests ---------------------------------------------------

@@ -43,7 +43,7 @@ function renderView(p, isOwner, friend, incomingRequest = false, sentRequest = f
     accept.addEventListener("click", async () => {
       accept.disabled = true;
       try { await acceptFriendRequest(state.user.uid, p.uid); toast("Friend added."); location.reload(); }
-      catch (e) { toast("Could not accept: " + (e.code || e.message)); accept.disabled = false; }
+      catch (e) { toast("Could not accept: " + (e.message || e.code)); accept.disabled = false; }
     });
     const decline = document.createElement("button");
     decline.className = "btn";

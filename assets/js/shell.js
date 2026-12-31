@@ -4,6 +4,7 @@
 // ---------------------------------------------------------------------------
 
 import { APP_CONFIG, isConfigured } from "./config.js";
+import { registerDevice } from "./devices.js";
 import {
   initFirebase, fb, waitAuth, onAuthChange, signOutUser,
   getMyProfile, getFriends, getIncomingRequests, hasSentRequest, cancelFriendRequest,
@@ -174,14 +175,17 @@ const ICON = {
   chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 01-8 8H7l-4 3V12a8 8 0 018-8h2a8 8 0 018 8z"/></svg>',
   user: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg>',
   gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>',
+  chevronLeft: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
+  sideClose: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/><path d="M16.5 9.5L14 12l2.5 2.5"/></svg>',
+  sideOpen: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/><path d="M14 9.5L16.5 12 14 14.5"/></svg>',
+  install: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M4 21h16"/></svg>',
   chess: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6l-1 4h-4L9 3z"/><path d="M8 7h8l-1 5H9L8 7z"/><path d="M9 12h6l1 5H8l1-5z"/><path d="M7 17h10v4H7z"/></svg>',
 };
 
 function headerHtml() {
   const p = state.profile;
   return `
-    <button class="btn btn-icon back-btn" id="back-btn" type="button" aria-label="Go back" hidden>${ICON.back}</button>
-    <button class="btn btn-icon sidebar-toggle" id="sidebar-toggle" aria-label="Toggle menu">${ICON.menu}</button>
+    <button class="btn btn-icon sidebar-toggle" id="sidebar-toggle" type="button" aria-label="Toggle sidebar" title="Toggle sidebar ( [ )">${document.body.classList.contains("sidebar-collapsed") ? ICON.sideOpen : ICON.sideClose}</button>
     <a class="brand" href="${ROOT}?stay=1">${ICON.logo}<span>${esc(APP_CONFIG.appName)}</span></a>
     <div class="header-actions">
       <button class="btn btn-icon winter-btn" id="winter-toggle" type="button" aria-label="Toggle winter theme" title="Winter theme">${ICON.snow}</button>
@@ -198,7 +202,9 @@ function headerHtml() {
           <a href="${ROOT}contact/">Contact &amp; support</a>
         </div>
       </div>` : `
-      <button class="btn btn-sm btn-primary" id="header-signin" type="button">Sign in</button>`}
+      ${state.ready
+        ? `<button class="btn btn-sm btn-primary" id="header-signin" type="button">Sign in</button>`
+        : `<span class="header-skeleton" aria-hidden="true"></span>`}`}
     </div>`;
 }
 
@@ -213,43 +219,28 @@ function sidebarHtml() {
     { page: "profile", href: `${ROOT}profile/`, label: "Profile", icon: ICON.user },
     { page: "settings", href: `${ROOT}settings/`, label: "Settings", icon: ICON.gear }
   ];
-  const link = (l) => `<a class="side-link${l.page === PAGE ? " active" : ""}" href="${l.href}"${l.page === PAGE ? ' aria-current="page"' : ""}>${l.icon}${l.label}</a>`;
-
-  const pinned = (APP_CONFIG.authorUid || APP_CONFIG.authorUsername)
-    ? `<div class="side-group">
-         <div class="side-title">Pinned</div>
-         <a class="side-person" id="pinned-author" href="${ROOT}profile/">
-           <img class="avatar avatar-28" src="${avatarUrl("avatar-9")}" alt="">
-           <span class="sp-text"><span class="sp-name">Message the Author</span><span class="sp-sub">@${esc(APP_CONFIG.authorUsername || "")}</span></span>
-         </a>
-       </div>`
-    : "";
+  const link = (l) => `<a class="side-link${l.page === PAGE ? " active" : ""}" href="${l.href}"${l.page === PAGE ? ' aria-current="page"' : ""} data-tip="${l.label}" title="${l.label}">${l.icon}<span>${l.label}</span></a>`;
 
   const p = state.profile;
   const account = p
-    ? `<a class="side-account" href="${ROOT}profile/" title="Your profile">
+    ? `<a class="side-account" href="${ROOT}profile/" title="Your profile" aria-label="Your profile">
          <img class="avatar avatar-32" src="${avatarUrl(p.avatar)}" alt="">
-         <span class="sp-text"><span class="sp-name">${esc(p.displayName)}</span><span class="sp-sub">@${esc(p.username)}</span></span>
+         <span class="side-account-name">${esc(p.displayName)}</span>
        </a>`
     : `<div class="side-account side-account-empty"><span class="sp-sub">Not signed in</span></div>`;
 
   return `
-    <nav class="side-group" aria-label="Menu">
-      <div class="side-title">Menu</div>
-      ${main.map(link).join("")}
-    </nav>
-    <nav class="side-group" aria-label="You">
-      <div class="side-title">You</div>
-      ${you.map(link).join("")}
-    </nav>
-    ${pinned}
-    <div class="side-group">
-      <div class="side-title">Requests</div>
-      <div id="side-requests"><div class="side-empty">Sign in to see friend requests.</div></div>
-    </div>
-    <div class="side-group">
-      <div class="side-title">Friends</div>
-      <div id="side-friends"><div class="side-empty">Sign in to see friends.</div></div>
+    <button class="side-collapse" id="side-collapse" type="button" title="Collapse sidebar ( [ )" aria-label="Collapse sidebar">${ICON.chevronLeft}</button>
+    <div class="side-scroll">
+      <nav class="side-group" aria-label="Main">
+        ${main.map(link).join("")}
+        ${you.map(link).join("")}
+        <button class="side-link side-install" id="install-app" type="button" data-tip="Install the app" title="Install the app"${isInstalled() ? " hidden" : ""}>${ICON.install}<span>Install app</span></button>
+      </nav>
+      <div class="side-group" id="side-requests-wrap" hidden>
+        <div class="side-title">Requests</div>
+        <div id="side-requests"></div>
+      </div>
     </div>
     ${account}`;
 }
@@ -366,12 +357,6 @@ function wireHeader() {
     }
   });
 
-  const backBtn = document.getElementById("back-btn");
-  if (backBtn) {
-    if (canGoBack()) backBtn.hidden = false;
-    backBtn.addEventListener("click", () => history.back());
-  }
-
   const winterBtn = document.getElementById("winter-toggle");
   if (winterBtn) {
     winterBtn.classList.toggle("on", winterOn());
@@ -386,14 +371,55 @@ function wireHeader() {
   }
 
   const toggle = document.getElementById("sidebar-toggle");
-  if (toggle) toggle.addEventListener("click", () => {
+  const syncToggleIcon = () => {
+    if (!toggle) return;
+    const closed = document.body.classList.contains("sidebar-collapsed");
+    toggle.innerHTML = closed ? ICON.sideOpen : ICON.sideClose;
+    toggle.setAttribute("aria-expanded", String(!closed));
+  };
+  const toggleSidebar = () => {
     if (window.matchMedia("(max-width: 900px)").matches) {
       document.body.classList.toggle("sidebar-open");
     } else {
       const collapsed = document.body.classList.toggle("sidebar-collapsed");
       try { localStorage.setItem("sp-sidebar", collapsed ? "closed" : "open"); } catch (e) { /* ignore */ }
+      syncToggleIcon();
+    }
+  };
+  if (toggle) toggle.addEventListener("click", toggleSidebar);
+  syncToggleIcon();
+
+  const collapseBtn = document.getElementById("side-collapse");
+  if (collapseBtn) collapseBtn.addEventListener("click", () => {
+    if (window.matchMedia("(max-width: 900px)").matches) document.body.classList.remove("sidebar-open");
+    else document.body.dispatchEvent(new CustomEvent("sp:toggle-sidebar"));
+  });
+
+
+  // keyboard: "[" (or Ctrl/Cmd+B) opens/closes the sidebar — attached once
+  if (!window.__spSidebarKey) {
+  window.__spSidebarKey = true;
+  document.addEventListener("keydown", (e) => {
+    const t = e.target;
+    const typing = t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable);
+    const chord = (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "b";
+    if (typing && !chord) return;
+    if (e.key === "[" || chord) {
+      e.preventDefault();
+      document.body.dispatchEvent(new CustomEvent("sp:toggle-sidebar"));
     }
   });
+  document.body.addEventListener("sp:toggle-sidebar", () => {
+    if (window.matchMedia("(max-width: 900px)").matches) {
+      document.body.classList.toggle("sidebar-open");
+    } else {
+      const collapsed = document.body.classList.toggle("sidebar-collapsed");
+      try { localStorage.setItem("sp-sidebar", collapsed ? "closed" : "open"); } catch (err) { /* ignore */ }
+      const t = document.getElementById("sidebar-toggle");
+      if (t) { t.innerHTML = collapsed ? ICON.sideOpen : ICON.sideClose; t.setAttribute("aria-expanded", String(!collapsed)); }
+    }
+  });
+  }
 
   const closeSidebar = document.getElementById("sidebar-close");
   if (closeSidebar) closeSidebar.addEventListener("click", () => {
@@ -427,18 +453,20 @@ function wireHeader() {
 }
 
 async function renderSidebarLists() {
-  const friendsBox = document.getElementById("side-friends");
   const requestsBox = document.getElementById("side-requests");
-  if (!friendsBox || !state.user) return;
+  const wrap = document.getElementById("side-requests-wrap");
+  if (!state.user || !requestsBox || !wrap) return;
+
+  let html = "";
+  let count = 0;
 
   // --- incoming friend requests ---
   try {
     const reqs = await getIncomingRequests(state.user.uid);
-    if (!reqs.length) {
-      requestsBox.innerHTML = '<div class="side-empty">No pending requests.</div>';
-    } else {
+    count += reqs.length;
+    if (reqs.length) {
       const profiles = await Promise.all(reqs.map((r) => getMyProfile(r.from).catch(() => null)));
-      requestsBox.innerHTML = profiles.filter(Boolean).map((u) => `
+      html += profiles.filter(Boolean).map((u) => `
         <div class="side-request" data-uid="${esc(u.uid)}">
           <a class="side-person" href="${ROOT}profile/?u=${encodeURIComponent(u.uid)}">
             <img class="avatar avatar-28" src="${avatarUrl(u.avatar)}" alt="">
@@ -449,21 +477,8 @@ async function renderSidebarLists() {
             <button class="btn btn-sm" data-decline="${esc(u.uid)}" type="button">Decline</button>
           </div>
         </div>`).join("");
-
-      requestsBox.querySelectorAll("[data-accept]").forEach((b) => b.addEventListener("click", async () => {
-        b.disabled = true;
-        try { await acceptFriendRequest(state.user.uid, b.dataset.accept); toast("Friend added."); renderSidebarLists(); }
-        catch (e) { toast("Could not accept: " + (e.code || e.message)); b.disabled = false; }
-      }));
-      requestsBox.querySelectorAll("[data-decline]").forEach((b) => b.addEventListener("click", async () => {
-        b.disabled = true;
-        try { await declineFriendRequest(state.user.uid, b.dataset.decline); renderSidebarLists(); }
-        catch (e) { toast("Could not decline: " + (e.code || e.message)); b.disabled = false; }
-      }));
     }
-  } catch (e) {
-    requestsBox.innerHTML = '<div class="side-empty">Could not load requests.</div>';
-  }
+  } catch (e) { /* ignore */ }
 
   // --- requests you sent, still waiting ---
   try {
@@ -478,9 +493,10 @@ async function renderSidebarLists() {
       if (still.length !== outgoing.length) {
         try { localStorage.setItem("sp-outgoing", JSON.stringify(still)); } catch (e) { /* ignore */ }
       }
+      count += still.length;
       if (still.length) {
         const profiles = (await Promise.all(still.map((id) => getMyProfile(id).catch(() => null)))).filter(Boolean);
-        requestsBox.innerHTML += profiles.map((u) => `
+        html += profiles.map((u) => `
           <div class="side-request waiting" data-uid="${esc(u.uid)}">
             <a class="side-person" href="${ROOT}profile/?u=${encodeURIComponent(u.uid)}">
               <img class="avatar avatar-28" src="${avatarUrl(u.avatar)}" alt="">
@@ -490,36 +506,33 @@ async function renderSidebarLists() {
               <button class="btn btn-sm" data-cancel-request="${esc(u.uid)}" type="button">Cancel</button>
             </div>
           </div>`).join("");
-        requestsBox.querySelectorAll("[data-cancel-request]").forEach((b) => b.addEventListener("click", async () => {
-          b.disabled = true;
-          try {
-            await cancelFriendRequest(state.user.uid, b.dataset.cancelRequest);
-            const left = JSON.parse(localStorage.getItem("sp-outgoing") || "[]").filter((x) => x !== b.dataset.cancelRequest);
-            localStorage.setItem("sp-outgoing", JSON.stringify(left));
-            toast("Request cancelled.");
-            renderSidebarLists();
-          } catch (e) { toast("Could not cancel: " + (e.code || e.message)); b.disabled = false; }
-        }));
       }
     }
   } catch (e) { /* outgoing list is best-effort */ }
 
-  // --- friends ---
-  try {
-    const ids = await getFriends(state.user.uid);
-    if (!ids.length) {
-      friendsBox.innerHTML = '<div class="side-empty">No friends yet. Find someone from Search people.</div>';
-    } else {
-      const profiles = await Promise.all(ids.slice(0, 8).map((id) => getMyProfile(id).catch(() => null)));
-      friendsBox.innerHTML = profiles.filter(Boolean).map((u) => `
-        <a class="side-person" href="${ROOT}chat/?u=${encodeURIComponent(u.uid)}">
-          <img class="avatar avatar-28" src="${avatarUrl(u.avatar)}" alt="">
-          <span class="sp-text"><span class="sp-name">${esc(u.displayName)}</span><span class="sp-sub">@${esc(u.username)}</span></span>
-        </a>`).join("");
-    }
-  } catch (e) {
-    friendsBox.innerHTML = '<div class="side-empty">Could not load friends.</div>';
-  }
+  wrap.hidden = count === 0;           // no "no requests" noise when there is nothing to do
+  requestsBox.innerHTML = html;
+
+  requestsBox.querySelectorAll("[data-accept]").forEach((b) => b.addEventListener("click", async () => {
+    b.disabled = true;
+    try { await acceptFriendRequest(state.user.uid, b.dataset.accept); toast("Friend added."); renderSidebarLists(); }
+    catch (e) { toast("Could not accept: " + (e.message || e.code)); b.disabled = false; }
+  }));
+  requestsBox.querySelectorAll("[data-decline]").forEach((b) => b.addEventListener("click", async () => {
+    b.disabled = true;
+    try { await declineFriendRequest(state.user.uid, b.dataset.decline); renderSidebarLists(); }
+    catch (e) { toast("Could not decline: " + (e.message || e.code)); b.disabled = false; }
+  }));
+  requestsBox.querySelectorAll("[data-cancel-request]").forEach((b) => b.addEventListener("click", async () => {
+    b.disabled = true;
+    try {
+      await cancelFriendRequest(state.user.uid, b.dataset.cancelRequest);
+      const left = JSON.parse(localStorage.getItem("sp-outgoing") || "[]").filter((x) => x !== b.dataset.cancelRequest);
+      localStorage.setItem("sp-outgoing", JSON.stringify(left));
+      toast("Request cancelled.");
+      renderSidebarLists();
+    } catch (e) { toast("Could not cancel: " + (e.code || e.message)); b.disabled = false; }
+  }));
 }
 
 let resolveReady;
@@ -567,7 +580,7 @@ async function boot() {
 
   if (!isConfigured()) {
     if (header) header.innerHTML = `
-      <button class="btn btn-icon sidebar-toggle" id="sidebar-toggle" aria-label="Toggle menu">${ICON.menu}</button>
+      <button class="btn btn-icon sidebar-toggle" id="sidebar-toggle" type="button" aria-label="Toggle sidebar" title="Toggle sidebar ( [ )">${document.body.classList.contains("sidebar-collapsed") ? ICON.sideOpen : ICON.sideClose}</button>
       <a class="brand" href="${ROOT}?stay=1">${ICON.logo}<span>${esc(APP_CONFIG.appName)}</span></a>
       <div class="header-actions">
         <button class="btn btn-icon" id="theme-toggle" aria-label="Toggle theme">${document.documentElement.getAttribute("data-theme") === "dark" ? ICON.sun : ICON.moon}</button>
@@ -599,35 +612,172 @@ async function boot() {
     state.profile = await getMyProfile(state.user.uid).catch(() => null);
   }
 
+  state.ready = true;                       // auth is settled — the header can be drawn for real
   if (header) header.innerHTML = headerHtml();
   if (sidebar) sidebar.innerHTML = sidebarHtml();
   wireHeader();
   initMotion();
   buildBottomNav();
 
+  // open by default — only a deliberate close is remembered
   try { if (localStorage.getItem("sp-sidebar") === "closed") document.body.classList.add("sidebar-collapsed"); } catch (e) { /* ignore */ }
   try { sessionStorage.setItem(LAST_KEY, location.pathname + location.search); } catch (e) { /* ignore */ }
-  state.ready = true;
   resolveReady(state);
   resolveAdmin();
-  if (state.user) {
-    const sideFriends = document.getElementById("side-friends");
-    const sideRequests = document.getElementById("side-requests");
-    if (sideFriends) sideFriends.innerHTML = skeleton(2);
-    if (sideRequests) sideRequests.innerHTML = skeleton(1);
-    renderSidebarLists();
-  }
+  if (state.user) renderSidebarLists();
+
+  wireInstall();
+  registerServiceWorker();
+  if (state.user) registerDevice(state.user.uid);
+  try { if (state.user) localStorage.setItem("sp-signed-in", "1"); else localStorage.removeItem("sp-signed-in"); } catch (e) { /* ignore */ }
+  if (state.user) maybeAskNotifications();
 
   let lastUid = state.user ? state.user.uid : null;
   onAuthChange(async (user) => {
     const uid = user ? user.uid : null;
     if (uid === lastUid) return; // ignore the immediate echo of the current state
     lastUid = uid;
+    try { if (user) localStorage.setItem("sp-signed-in", "1"); else localStorage.removeItem("sp-signed-in"); } catch (e) { /* ignore */ }
     state.user = user;
     state.profile = user ? await getMyProfile(user.uid).catch(() => null) : null;
     if (header) header.innerHTML = headerHtml();
     wireHeader();
     document.dispatchEvent(new CustomEvent("sp:auth", { detail: state }));
+  });
+}
+
+
+  
+// ---------------------------------------------------------------------------
+// PWA: install button + service worker
+// ---------------------------------------------------------------------------
+let installEvent = null;
+
+function isInstalled() {
+  try {
+    return (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
+  } catch (e) { return false; }
+}
+
+function installHelp() {
+  const ua = navigator.userAgent || "";
+  if (/Android/.test(ua)) return "Chrome: ⋮ menu → <strong>Add to Home screen</strong> / <strong>Install app</strong>.";
+  if (/iPhone|iPad|iPod/.test(ua)) return "Safari: <strong>Share</strong> → <strong>Add to Home Screen</strong>.";
+  if (/Mac OS X/.test(ua) && /Safari\//.test(ua) && !/Chrome/.test(ua)) return "Safari: <strong>File</strong> → <strong>Add to Dock</strong>.";
+  return "Chrome / Edge: the <strong>install icon</strong> in the address bar, or menu → <strong>Install Social Pause</strong>.";
+}
+
+function openInstallPopup() {
+  if (document.getElementById("install-popup")) return;
+  const canPrompt = !!installEvent;
+  const el = document.createElement("div");
+  el.id = "install-popup";
+  el.className = "modal-backdrop";
+  el.innerHTML = `
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="ip-title">
+      <h3 id="ip-title">Install Social Pause</h3>
+      <p>Add it to your home screen or desktop — it opens like an app, full screen, and keeps working when the network drops.</p>
+      <p class="muted small">${canPrompt ? "No browser tabs, no address bar." : installHelp()}</p>
+      <div class="modal-actions">
+        ${canPrompt
+          ? '<button class="btn btn-primary" id="ip-install" type="button">Install now</button>'
+          : '<button class="btn btn-primary" id="ip-how" type="button">How to install</button>'}
+        <button class="btn" id="ip-close" type="button">${canPrompt ? "Not now" : "Got it"}</button>
+      </div>
+      <div class="install-steps hidden" id="ip-steps">
+        <p><strong>Android (Chrome):</strong> ⋮ menu → <em>Add to Home screen</em>.</p>
+        <p><strong>iPhone (Safari):</strong> Share → <em>Add to Home Screen</em>.</p>
+        <p><strong>Desktop (Chrome / Edge):</strong> the install icon in the address bar, or menu → <em>Install Social Pause</em>.</p>
+      </div>
+    </div>`;
+  document.body.appendChild(el);
+
+  const close = () => el.remove();
+  el.querySelector("#ip-close").addEventListener("click", close);
+  el.querySelector("#ip-how")?.addEventListener("click", () => {
+    el.querySelector("#ip-steps").classList.toggle("hidden");
+  });
+  el.addEventListener("click", (e) => { if (e.target === el) close(); });
+  el.querySelector("#ip-install")?.addEventListener("click", async () => {
+    if (!installEvent) return close();
+    installEvent.prompt();
+    const choice = await installEvent.userChoice.catch(() => null);
+    if (choice && choice.outcome === "accepted") {
+      const btn = document.getElementById("install-app");
+      if (btn) btn.hidden = true;
+      toast("Installing — look for Social Pause on your home screen.");
+    }
+    installEvent = null;
+    close();
+  });
+}
+
+function wireInstall() {
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    installEvent = e;
+    const btn = document.getElementById("install-app");
+    if (btn) btn.hidden = false;
+  });
+  window.addEventListener("appinstalled", () => {
+    installEvent = null;
+    const btn = document.getElementById("install-app");
+    if (btn) btn.hidden = true;
+    toast("Installed — you can open Social Pause from your home screen.");
+  });
+  document.addEventListener("click", (e) => {
+    if (e.target.closest("#install-app")) openInstallPopup();
+  });
+}
+
+function registerServiceWorker() {
+  if (!("serviceWorker" in navigator)) return;
+  window.addEventListener("load", () => {
+    try {
+      const swUrl = new URL(ROOT + "sw.js", location.href).href;
+      const scope = new URL(ROOT, location.href).href;
+      navigator.serviceWorker.register(swUrl, { scope }).catch(() => {});
+    } catch (e) { /* not fatal */ }
+  });
+}
+
+// ---------------------------------------------------------------------------
+// notifications: ask once, with a proper prompt instead of a surprise dialog
+// ---------------------------------------------------------------------------
+function maybeAskNotifications() {
+  if (!("Notification" in window)) return;
+  if (Notification.permission !== "default") return;
+  let asked = false;
+  try { asked = localStorage.getItem("sp-notify-asked") === "1"; } catch (e) { /* ignore */ }
+  if (asked || document.getElementById("notify-ask")) return;
+
+  const bar = document.createElement("div");
+  bar.id = "notify-ask";
+  bar.className = "notify-ask";
+  bar.setAttribute("role", "dialog");
+  bar.setAttribute("aria-label", "Enable notifications");
+  bar.innerHTML = `
+    <span class="na-text">Get a notification when a message arrives — only while this tab is in the background.</span>
+    <button class="btn btn-sm btn-primary" id="na-yes" type="button">Enable</button>
+    <button class="btn btn-sm" id="na-no" type="button">Not now</button>`;
+  document.body.appendChild(bar);
+
+  const close = (remember) => {
+    if (remember) { try { localStorage.setItem("sp-notify-asked", "1"); } catch (e) { /* ignore */ } }
+    bar.remove();
+  };
+  bar.querySelector("#na-no").addEventListener("click", () => close(true));
+  bar.querySelector("#na-yes").addEventListener("click", async () => {
+    try {
+      const perm = await Notification.requestPermission();
+      if (perm === "granted") {
+        localStorage.setItem("sp-notify", "on");
+        toast("Notifications on.");
+      } else {
+        toast("Notifications stay off — you can turn them on from Settings.");
+      }
+    } catch (e) { /* ignore */ }
+    close(true);
   });
 }
 

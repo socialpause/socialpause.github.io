@@ -34,9 +34,35 @@ async function startSignIn(btn) {
   }
 }
 
+// Remembered across page loads so the landing page never flashes the wrong button:
+// "Continue with Google" then "Open chat" a second later.
+const SIGNED_KEY = "sp-signed-in";
+
+function markSignedIn(on) {
+  try { if (on) localStorage.setItem(SIGNED_KEY, "1"); else localStorage.removeItem(SIGNED_KEY); } catch (e) { /* ignore */ }
+}
+
+function showOpenChat() {
+  for (const id of ["signin-btn", "signin-btn-2"]) {
+    const b = $(id);
+    if (!b) continue;
+    b.textContent = "Open chat";
+    b.dataset.chat = "1";
+  }
+}
+
 async function boot() {
   $("signin-btn")?.addEventListener("click", (e) => startSignIn(e.currentTarget));
   $("signin-btn-2")?.addEventListener("click", (e) => startSignIn(e.currentTarget));
+
+  // already known to be signed in: go straight to the chat, or show "Open chat" at once
+  let remembered = false;
+  try { remembered = localStorage.getItem(SIGNED_KEY) === "1"; } catch (e) { remembered = false; }
+  if (remembered) {
+    if (!STAY) { location.replace("chat/"); return; }
+    showLanding();
+    showOpenChat();
+  }
 
   const st = await authReady();
   if (!st.ready) return;
@@ -45,17 +71,14 @@ async function boot() {
 
   // signed in: normally straight to the chat, but the sidebar "Home" link can ask to stay
   if (st.user && st.profile) {
+    markSignedIn(true);
     if (!STAY) { location.replace("chat/"); return; }
     showLanding();
-    for (const id of ["signin-btn", "signin-btn-2"]) {
-      const b = $(id);
-      if (!b) continue;
-      b.textContent = "Open chat";
-      b.dataset.chat = "1";
-    }
+    showOpenChat();
     return;
   }
 
+  markSignedIn(false);
   showLanding();
 
   const redirectError = await checkRedirectError();
