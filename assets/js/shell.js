@@ -468,7 +468,7 @@ async function renderSidebarLists() {
       const profiles = await Promise.all(reqs.map((r) => getMyProfile(r.from).catch(() => null)));
       html += profiles.filter(Boolean).map((u) => `
         <div class="side-request" data-uid="${esc(u.uid)}">
-          <a class="side-person" href="${ROOT}profile/?u=${encodeURIComponent(u.uid)}">
+          <a class="side-person" href="${ROOT}${encodeURIComponent(u.username)}">
             <img class="avatar avatar-28" src="${avatarUrl(u.avatar)}" alt="">
             <span class="sp-text"><span class="sp-name">${esc(u.displayName)}</span><span class="sp-sub">@${esc(u.username)}</span></span>
           </a>
@@ -498,7 +498,7 @@ async function renderSidebarLists() {
         const profiles = (await Promise.all(still.map((id) => getMyProfile(id).catch(() => null)))).filter(Boolean);
         html += profiles.map((u) => `
           <div class="side-request waiting" data-uid="${esc(u.uid)}">
-            <a class="side-person" href="${ROOT}profile/?u=${encodeURIComponent(u.uid)}">
+            <a class="side-person" href="${ROOT}${encodeURIComponent(u.username)}">
               <img class="avatar avatar-28" src="${avatarUrl(u.avatar)}" alt="">
               <span class="sp-text"><span class="sp-name">${esc(u.displayName)}</span><span class="sp-sub">Waiting for them to accept</span></span>
             </a>
@@ -547,7 +547,7 @@ async function resolveAdmin() {
   }
   if (uid) {
     const admin = document.getElementById("admin-link");
-    if (admin) admin.href = `${ROOT}profile/?u=${encodeURIComponent(uid)}`;
+    if (admin) admin.href = `${ROOT}${encodeURIComponent(APP_CONFIG.authorUsername || uid)}`;
     const pinned = document.getElementById("pinned-author");
     if (pinned) pinned.href = `${ROOT}chat/?u=${encodeURIComponent(uid)}`;
   }

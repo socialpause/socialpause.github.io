@@ -198,7 +198,9 @@ function fitBoard() {
   if (!wrap || !b) return;
   const r = wrap.getBoundingClientRect();
   if (r.width < 2 || r.height < 2) return;
-  const size = Math.max(160, Math.floor(Math.min(r.width, r.height)));
+  // never bigger than the space there is — a floor here is what clipped the board
+  const size = Math.floor(Math.min(r.width, r.height));
+  if (size < 60) return;
   b.style.width = size + "px";
 }
 
@@ -520,6 +522,7 @@ async function openRoom(code) {
     applyDoc(data);
 
     if (data.status === "waiting") {
+      document.body.classList.add("chess-waiting");
       $("chess-room").classList.remove("hidden");
       $("room-code").textContent = code;
       $("cp-top-name").textContent = iAmHost ? "Waiting for a friend…" : "…";
@@ -527,6 +530,7 @@ async function openRoom(code) {
       return;
     }
 
+    document.body.classList.remove("chess-waiting");
     $("chess-room").classList.add("hidden");
     // coming back to my own room: load the other player's name if we do not have it yet
     if (!opponent && data.guest && data.guest !== me) {

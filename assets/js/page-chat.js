@@ -571,7 +571,7 @@ async function openChat(uid) {
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6l-1 4h-4L9 3z"/><path d="M8 7h8l-1 5H9L8 7z"/><path d="M9 12h6l1 5H8l1-5z"/><path d="M7 17h10v4H7z"/></svg>
         <span>Chess</span>
       </button>
-      <a class="btn btn-sm" href="${ROOT}profile/?u=${encodeURIComponent(peer.uid)}">Profile</a>
+      <a class="btn btn-sm" href="${ROOT}${encodeURIComponent(peer.username)}">Profile</a>
     </div>`;
 
   $("ch-back")?.addEventListener("click", closeChat);

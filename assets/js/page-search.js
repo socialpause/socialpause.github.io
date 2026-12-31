@@ -26,7 +26,7 @@ function personTile(u) {
     : requestIds.has(u.uid) ? "Requested you"
     : sentIds.has(u.uid) ? "Request sent"
     : "";
-  return `<a class="explore-tile" href="${ROOT}profile/?u=${encodeURIComponent(u.uid)}">
+  return `<a class="explore-tile" href="${ROOT}${encodeURIComponent(u.username)}">
       <img class="avatar avatar-96" src="${avatarUrl(u.avatar)}" alt="">
       <span class="et-name">${esc(u.displayName)}</span>
       <span class="et-sub">@${esc(u.username)}</span>

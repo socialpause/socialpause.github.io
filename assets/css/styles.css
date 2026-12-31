@@ -1923,3 +1923,9 @@ body.chess-playing #chess-game:not(.hidden) { height: calc(100dvh - var(--header
 .loggedout-actions .btn { justify-content: center; }
 .loggedout-actions .btn svg { margin-right: 8px; }
 @media (max-width: 520px) { .loggedout-card { margin: 20px auto; padding: 26px 18px; } }
+
+/* while waiting for a friend: compact card, no empty move strip — the board keeps its space */
+body.chess-waiting .chess-moves { display: none; }
+body.chess-waiting #chess-room { padding: 10px 14px; }
+body.chess-waiting #chess-room .code { font-size: 20px; letter-spacing: .1em; }
+body.chess-waiting #chess-room .muted.small { display: none; }

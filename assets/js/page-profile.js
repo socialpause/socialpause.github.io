@@ -151,22 +151,28 @@ async function boot() {
   const st = await authReady();
   if (!st.ready) return;
 
-  if (!st.user) {
+  const signedIn = !!(st.user && st.profile);
+
+  // profiles are public: /<username> opens for anyone, signed in or not
+  viewingUid = params.get("u") || (signedIn ? st.user.uid : "");
+  if (!viewingUid) {
     hide($("profile-loading"));
-    $("profile-missing").querySelector("h2").textContent = "Sign in to view profiles";
-    $("profile-missing").querySelector("p").textContent = "Profiles are visible to signed-in members only.";
+    $("profile-missing").querySelector("h2").textContent = "No profile to show";
+    $("profile-missing").querySelector("p").textContent = "Open a profile link, or sign in to see your own.";
     show($("profile-missing"));
     return;
   }
-  if (!st.profile) { location.href = ROOT + "setup/"; return; }
-
-  viewingUid = params.get("u") || st.user.uid;
   // a profile link can be a username: socialpause.github.io/<username>
+  let shortName = "";
   if (viewingUid.length <= 20) {
     const byName = await findUserByUsername(viewingUid).catch(() => null);
-    if (byName) viewingUid = byName.uid;
+    if (byName) { viewingUid = byName.uid; shortName = byName.username || viewingUid; }
   }
-  const isOwner = viewingUid === st.user.uid;
+  // keep the address bar on the clean link: /<username>
+  if (shortName) {
+    try { history.replaceState(null, "", ROOT + encodeURIComponent(shortName)); } catch (e) { /* ignore */ }
+  }
+  const isOwner = signedIn && viewingUid === st.user.uid;
 
   viewingProfile = isOwner ? st.profile : await getMyProfile(viewingUid).catch(() => null);
   if (!viewingProfile) {
@@ -176,7 +182,7 @@ async function boot() {
   }
 
   let friend = false, incoming = false, sent = false;
-  if (!isOwner) {
+  if (signedIn && !isOwner) {
     friend = await isFriend(st.user.uid, viewingUid).catch(() => false);
     if (!friend) {
       sent = await hasSentRequest(st.user.uid, viewingUid).catch(() => false);
@@ -187,6 +193,18 @@ async function boot() {
   }
 
   renderView(viewingProfile, isOwner, friend, incoming, sent);
+
+  // a visitor who is not signed in only sees the profile + a sign-in button
+  if (!signedIn) {
+    const actions = $("p-actions");
+    actions.innerHTML = "";
+    const signin = document.createElement("a");
+    signin.className = "btn btn-primary";
+    signin.href = ROOT + "?stay=1";
+    signin.textContent = "Sign in to message";
+    actions.appendChild(signin);
+    return;
+  }
 
   // --- edit form
   $("e-name").addEventListener("input", (e) => { $("e-name-count").textContent = e.target.value.length; });

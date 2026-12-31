@@ -28,8 +28,9 @@ service cloud.firestore {
 
     // --- users -------------------------------------------------------------
     match /users/{uid} {
-      // Any signed-in member can read profiles (needed for search and chat).
-      allow read: if signedIn();
+      // Profiles are public: a shared link like /<username> must open for anyone.
+      // (Friend lists, requests, devices and the key backup stay private below.)
+      allow read: if true;
 
       allow create: if isSelf(uid) && validProfile(request.resource.data);
 

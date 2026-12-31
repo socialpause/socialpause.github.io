@@ -688,3 +688,15 @@ match /games/{code} {
   joins on the host's board theme; the status says "Waiting for <name> to move…" instead of
   "Waiting for the other player…"; and the board is sized by JS (`fitBoard`) to the space that is
   actually left, so the waiting-room card no longer overlaps it.
+
+## Version 1.29 — public profiles, short links everywhere, board no longer clipped
+
+- **Profiles are public**: `firestore.rules` opens `users/{uid}` to reads, and the profile page
+  renders for signed-out visitors with a *Sign in to message* button instead of a gate.
+  Friend lists, requests, devices and the key backup stay private.
+- **Every profile link is now the username URL**: chat header, search tiles, request rows and the
+  admin link use `/<username>`; the profile page rewrites the address bar to `/<username>` after
+  resolving it.
+- **Board clipped at 100% zoom**: `fitBoard()` had a 160px floor, so at short viewports the board
+  was larger than the space left and got cut. The floor is gone (only a 60px sanity guard), and
+  while waiting for a friend the room card is compact and the empty move strip is hidden.
