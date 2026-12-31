@@ -723,3 +723,14 @@ match /games/{code} {
   stay in this browser's IndexedDB cache until you clear it in Settings.
 - **Privacy** section 3 and 12 say the same, including that a local cache copy is not wiped when a
   message expires.
+
+## Version 1.33 — the last documentation mismatches
+
+- Homepage now says the same thing as the FAQ: hidden at 24 hours, deleted from the database the
+  next time either person opens the chat, and Firestore's own cleanup can lag by hours.
+- Privacy policy lists the **device list** (browser, OS, last-active time) and the **restore-code
+  blob** in "what we collect", and both the "never store" section and the security section now say
+  the private key is never stored *in readable form* — the encrypted restore-code copy is the one
+  exception, and the code itself never leaves the device.
+- The same exception was added to the FAQ, Terms, Settings key card and the five blog posts that
+  said "never uploaded".

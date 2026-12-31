@@ -17,7 +17,7 @@
   <link rel="icon" type="image/png" href="../../assets/img/logo-mark.png">
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
   <link rel="dns-prefetch" href="https://www.gstatic.com">
-  <link rel="stylesheet" href="../../assets/css/styles.css?v=2026.12.31.23">
+  <link rel="stylesheet" href="../../assets/css/styles.css?v=2026.12.31.24">
 </head>
 <body data-page="blog" data-root="../../">
 <header id="site-header" class="site-header"></header>
@@ -42,7 +42,7 @@
 
 <h2>What actually happens in socialpause</h2>
 <ol>
-  <li><strong>Setup.</strong> The first time you finish your profile, your browser generates an ECDH key pair on the P-256 curve. The public half is saved to your profile. The private half goes into this browser's IndexedDB and is never uploaded.</li>
+  <li><strong>Setup.</strong> The first time you finish your profile, your browser generates an ECDH key pair on the P-256 curve. The public half is saved to your profile. The private half goes into this browser's IndexedDB and is never uploaded in readable form — a restore code, if you make one, stores it encrypted with that code.</li>
   <li><strong>Opening a chat.</strong> Your browser combines your private key with the other person's public key. That shared secret is passed through HKDF-SHA-256 to produce an AES-GCM 256-bit key.</li>
   <li><strong>Sending.</strong> The message is encrypted with that key using a fresh random 12-byte IV. What leaves your browser is a small JSON blob: a version, the algorithm, the IV, and the ciphertext.</li>
   <li><strong>Reading.</strong> The other side derives the same key from their private key and your public key, and decrypts the blob.</li>

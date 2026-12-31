@@ -21,7 +21,7 @@
   <link rel="apple-touch-icon" href="../assets/img/icon-192.png">
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
   <link rel="dns-prefetch" href="https://www.gstatic.com">
-  <link rel="stylesheet" href="../assets/css/styles.css?v=2026.12.31.23">
+  <link rel="stylesheet" href="../assets/css/styles.css?v=2026.12.31.24">
 </head>
 <body data-page="privacy" data-root="../">
 <header id="site-header" class="site-header"></header>
@@ -41,13 +41,15 @@
           <li><strong>Profile data:</strong> username, display name, bio, preset avatar id, and the date you joined.</li>
           <li><strong>Public encryption key:</strong> the public half of the key pair generated in your browser.</li>
           <li><strong>Messages:</strong> encrypted ciphertext with an expiry timestamp. We cannot read them.</li>
-          <li><strong>Friend list:</strong> the accounts you add as friends.</li>
+          <li><strong>Friend list and requests:</strong> the accounts you add as friends, and requests you send or receive.</li>
+          <li><strong>Device list:</strong> for each browser you are signed in on — a browser name, the operating system, and a last-active time. No IP address, no location, no device fingerprint. You can remove any entry from Settings.</li>
+          <li><strong>Restore code blob:</strong> only if you create a restore code — your private key, encrypted with a key derived from that code (PBKDF2 → AES-GCM). Without the code it cannot be read, and we never receive the code itself.</li>
         </ul>
 
         <h2>2. What we never store</h2>
         <ul>
           <li>Your raw IP address.</li>
-          <li>Your private encryption key — it stays in your browser.</li>
+          <li>Your private encryption key in readable form — it stays in your browser. The one exception is the encrypted restore-code blob described in section 1: we hold it, but it is useless without the code you typed, which never leaves your device.</li>
           <li>Plaintext message content.</li>
           <li>An online or last-seen status.</li>
         </ul>
@@ -87,7 +89,7 @@
         <ul>
           <li>Messages are encrypted in your browser (ECDH P-256 key exchange, AES-GCM 256) before they are sent. The server stores ciphertext only.</li>
           <li>Firestore security rules limit every chat to its two participants and every profile write to its owner.</li>
-          <li>Your private key never leaves your device. If you lose it, you lose the ability to read old messages — we cannot recover it for you.</li>
+          <li>Your private key never leaves your device in readable form. If you create a restore code, an encrypted copy is stored on your account — it can only be opened with that code, and the code is never sent to us. If you lose the key and have no code or backup file, old messages cannot be recovered.</li>
           <li>No system is perfect. We cannot guarantee that a device you use is free of malware, that a browser profile left unlocked stays private, or that the person you message will not screenshot what you send.</li>
           <li>Decrypted messages stay in this browser's IndexedDB cache until you clear them from Settings. Deleting a message or letting it expire does not clear that local copy.</li>
         </ul>
@@ -117,6 +119,6 @@
   </main>
 </div>
 <footer id="site-footer" class="site-footer"></footer>
-<script type="module" src="../assets/js/shell.js?v=2026.12.31.23"></script>
+<script type="module" src="../assets/js/shell.js?v=2026.12.31.24"></script>
 </body>
 </html>

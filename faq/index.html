@@ -21,7 +21,7 @@
   <link rel="apple-touch-icon" href="../assets/img/icon-192.png">
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
   <link rel="dns-prefetch" href="https://www.gstatic.com">
-  <link rel="stylesheet" href="../assets/css/styles.css?v=2026.12.31.23">
+  <link rel="stylesheet" href="../assets/css/styles.css?v=2026.12.31.24">
 </head>
 <body data-page="faq" data-root="../">
 <header id="site-header" class="site-header"></header>
@@ -41,7 +41,7 @@
 
       <details class="faq">
         <summary>Can the server read my messages?</summary>
-        <div class="faq-body">No. Encryption happens in your browser before the message is written to the database. The server only stores a ciphertext string and an IV. Your private key is stored in this browser's IndexedDB and is never uploaded.</div>
+        <div class="faq-body">No. Encryption happens in your browser before the message is written to the database. The server only stores a ciphertext string and an IV. Your private key is stored in this browser's IndexedDB and is never uploaded in readable form. If you create a restore code, an encrypted copy is saved to your account — it can only be opened with that code, which never leaves your device.</div>
       </details>
 
       <details class="faq">
@@ -87,6 +87,6 @@
   </main>
 </div>
 <footer id="site-footer" class="site-footer"></footer>
-<script type="module" src="../assets/js/shell.js?v=2026.12.31.23"></script>
+<script type="module" src="../assets/js/shell.js?v=2026.12.31.24"></script>
 </body>
 </html>
