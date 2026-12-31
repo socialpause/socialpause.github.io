@@ -1,7 +1,0 @@
-# socialpause
-User-agent: *
-Allow: /
-Disallow: /chat.html
-Disallow: /blog.html
-
-Sitemap: https://socialpause.github.io/sitemap.xml
