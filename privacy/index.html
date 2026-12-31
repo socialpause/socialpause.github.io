@@ -21,7 +21,7 @@
   <link rel="apple-touch-icon" href="../assets/img/icon-192.png">
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
   <link rel="dns-prefetch" href="https://www.gstatic.com">
-  <link rel="stylesheet" href="../assets/css/styles.css?v=2026.12.31.24">
+  <link rel="stylesheet" href="../assets/css/styles.css?v=2026.12.31.25">
 </head>
 <body data-page="privacy" data-root="../">
 <header id="site-header" class="site-header"></header>
@@ -74,18 +74,10 @@
         <h2>7. Account deletion</h2>
         <p>Open <a href="../settings/">Settings → Delete my account</a>. You type your username, then Google asks you to confirm you are the account holder; after that your profile, your friend list and the messages you sent are deleted immediately, and the local cache on that browser is cleared. We do not act on deletion requests sent by email, because an email address cannot prove who sent it. If you cannot sign in, contact us and we will ask you to verify the account first.</p>
 
-        <h2>8. Children</h2>
-        <p>This service is not directed at children under 13. If you believe a child has created an account, contact us and we will remove it.</p>
+        <h2>8. What we no longer collect</h2>
+        <p>Earlier builds had a "nearby people" feature that looked up your IP address to estimate a city. That feature and its lookup are gone: no IP address, no city or region, and no location field exists anywhere in the database now. The app also does not collect an online or last-seen status, read receipts, follower counts, or any analytics or advertising identifier.</p>
 
-        <h2>9. Changes</h2>
-        <p>Material changes to this policy will be noted in the <a href="../blogs/">blog</a> and reflected in the date above.</p>
-
-        <h2>10. Contact</h2>
-        <p>Questions about this policy go through the <a href="../contact/">contact page</a>.</p>
-      
-        <h2>11. What we do NOT collect any more</h2>
-
-        <h2>12. Security</h2>
+        <h2>9. Security</h2>
         <ul>
           <li>Messages are encrypted in your browser (ECDH P-256 key exchange, AES-GCM 256) before they are sent. The server stores ciphertext only.</li>
           <li>Firestore security rules limit every chat to its two participants and every profile write to its owner.</li>
@@ -94,31 +86,32 @@
           <li>Decrypted messages stay in this browser's IndexedDB cache until you clear them from Settings. Deleting a message or letting it expire does not clear that local copy.</li>
         </ul>
 
-        <h2>13. Data retention</h2>
+        <h2>10. Data retention</h2>
         <ul>
           <li><strong>Messages:</strong> 24 hours from the moment they are sent. The app hides and deletes expired messages the next time either person opens the chat.</li>
           <li><strong>Profile and friend list:</strong> until you delete your account.</li>
           <li><strong>Friend requests:</strong> until they are accepted, declined or withdrawn.</li>
+          <li><strong>Device list:</strong> one entry per browser you signed in on, updated each time you visit; removable from Settings.</li>
           <li><strong>Chess games:</strong> the board state is kept until you start a new game or delete your account.</li>
           <li><strong>Local cache:</strong> on your device until you clear it in Settings.</li>
         </ul>
 
-        <h2>14. Your rights</h2>
+        <h2>11. Your rights</h2>
         <p>You can see everything we store about you from your own profile and Settings. You can export your local cache as JSON, clear it, and delete your entire account from Settings. If you are in a region with data-protection law (for example GDPR or India's DPDP Act), those rights apply to the data listed in section 1 — and most of them you can exercise yourself, instantly.</p>
 
-        <h2>15. Children</h2>
+        <h2>12. Children</h2>
         <p>socialpause is not intended for children under 13 (or the minimum age in your country). If you believe a child has created an account, contact us and we will remove it.</p>
 
-        <h2>16. Changes to this policy</h2>
+        <h2>13. Changes to this policy</h2>
         <p>If we change how data is handled, this page will be updated and the date at the top will change. Material changes will also be noted on the <a href="../blogs/">blog</a>.</p>
 
-        <h2>17. Contact</h2>
-        <p>Privacy questions go through the <a href="../contact/">contact page</a>, or message <a href="../profile/">@mohak</a> directly.</p>
+        <h2>14. Contact</h2>
+        <p>Privacy questions go through the <a href="../contact/">contact page</a>, or message <a href="../mohak">@mohak</a> directly.</p>
       </div>
     </div>
   </main>
 </div>
 <footer id="site-footer" class="site-footer"></footer>
-<script type="module" src="../assets/js/shell.js?v=2026.12.31.24"></script>
+<script type="module" src="../assets/js/shell.js?v=2026.12.31.25"></script>
 </body>
 </html>

@@ -17,7 +17,7 @@
   <link rel="icon" type="image/png" href="../../assets/img/logo-mark.png">
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
   <link rel="dns-prefetch" href="https://www.gstatic.com">
-  <link rel="stylesheet" href="../../assets/css/styles.css?v=2026.12.31.24">
+  <link rel="stylesheet" href="../../assets/css/styles.css?v=2026.12.31.25">
 </head>
 <body data-page="blog" data-root="../../">
 <header id="site-header" class="site-header"></header>
@@ -37,7 +37,7 @@
 <p>Most apps keep all of it by default, because history is useful to them. It makes search better, it makes the product stickier, and it costs them almost nothing to store. Deleting it is a setting you have to go looking for, if the app offers one at all.</p>
 
 <h2>What an expiry date actually changes</h2>
-<p>In socialpause, every message is saved with an expiry timestamp 24 hours ahead. Firestore's TTL policy watches that field and deletes the document once it passes. The app also hides expired messages immediately, and each bubble shows a countdown so you always know what is about to go.</p>
+<p>In socialpause, every message is saved with an expiry timestamp 24 hours ahead. The app hides it the moment that time passes, and deletes it from the database the next time either person opens the chat. Firestore's own TTL policy clears expired documents too, but its schedule can lag by hours — the message is never shown again either way. Hover (or tap) a bubble to see when it goes.</p>
 <ul>
   <li><strong>Nothing to remember.</strong> You do not have to go back and delete anything — the default is the private option.</li>
   <li><strong>Old mistakes stay old.</strong> If an account is compromised a year from now, yesterday's conversation is not there to read.</li>

@@ -734,3 +734,16 @@ match /games/{code} {
   exception, and the code itself never leaves the device.
 - The same exception was added to the FAQ, Terms, Settings key card and the five blog posts that
   said "never uploaded".
+
+## Version 1.34 — docs housekeeping + no 404 flash on /<username>
+
+- **Privacy Policy** renumbered 1–14 with one Children, one Changes and one Contact section; the
+  empty "What we do NOT collect any more" section now says what it means (the old nearby-people
+  IP lookup, location, last-seen, read receipts, follower counts, analytics ids are all gone).
+- **Terms** de-duplicated to 17 sections (account responsibilities merged into "Your account",
+  the two termination sections merged, service availability kept once).
+- **Blogs**: "Why your messages should have an expiry date" no longer claims every bubble shows a
+  countdown, and both it and "Why we removed the countdown" now describe the real expiry (hidden
+  at 24 h, deleted when the chat is next opened, TTL cleanup can lag; the countdown shows on hover).
+- **`/<username>` no longer flashes the 404 page**: the head script sets `data-profile-route` and
+  the inline CSS hides the 404 block before first paint.
