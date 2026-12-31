@@ -21,7 +21,7 @@
   <link rel="apple-touch-icon" href="../assets/img/icon-192.png">
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
   <link rel="dns-prefetch" href="https://www.gstatic.com">
-  <link rel="stylesheet" href="../assets/css/styles.css?v=2026.12.31.22">
+  <link rel="stylesheet" href="../assets/css/styles.css?v=2026.12.31.23">
 </head>
 <body data-page="about" data-root="../">
 <header id="site-header" class="site-header"></header>
@@ -47,7 +47,7 @@
           <li><strong>Frontend:</strong> static HTML, CSS and JavaScript, hosted on GitHub Pages.</li>
           <li><strong>Security &amp; DNS:</strong> Cloudflare in front — proxied DNS, DDoS protection, WAF rate limiting, forced HTTPS.</li>
           <li><strong>Authentication:</strong> Firebase Auth with Google Sign-In.</li>
-          <li><strong>Database:</strong> Cloud Firestore with a TTL policy on <code>expiresAt</code> for automatic 24-hour deletion.</li>
+          <li><strong>Database:</strong> Cloud Firestore. Every message carries an <code>expiresAt</code> timestamp 24 hours ahead: the app hides it the moment it expires and deletes it when either person next opens the chat; a Firestore TTL policy on <code>expiresAt</code> also clears it on Firestore's own schedule, which can lag by hours.</li>
           <li><strong>Local caching:</strong> IndexedDB stores decrypted history on your device.</li>
           <li><strong>Encryption:</strong> Web Crypto API — ECDH P-256 key exchange, HKDF, AES-GCM 256.</li>
         </ul>
@@ -56,9 +56,9 @@
       <div class="card">
         <h2>What is stored where</h2>
         <ul class="muted small" style="padding-left:18px">
-          <li><strong>On the server:</strong> your profile (username, display name, bio, avatar id, joined date, public key, coarse city/region), your friend list, and encrypted messages with a 24-hour expiry.</li>
-          <li><strong>Never on the server:</strong> your private key, your raw IP address, or any plaintext message.</li>
-          <li><strong>On your device only:</strong> your private key and the decrypted message cache.</li>
+          <li><strong>On the server:</strong> your profile (username, display name, bio, avatar id, joined date, public key), your friend list and requests, your device list (browser name, OS, last active time), an encrypted copy of your key if you created a restore code, and encrypted messages with a 24-hour expiry.</li>
+          <li><strong>Never on the server:</strong> your private key (except inside the encrypted restore-code blob you create yourself), your IP address, your location or city, or any plaintext message.</li>
+          <li><strong>On your device only:</strong> your private key and the decrypted message cache. The cache stays in this browser's IndexedDB until you clear it in Settings — it is not wiped when a message expires on the server.</li>
         </ul>
       </div>
 
@@ -71,6 +71,6 @@
   </main>
 </div>
 <footer id="site-footer" class="site-footer"></footer>
-<script type="module" src="../assets/js/shell.js?v=2026.12.31.22"></script>
+<script type="module" src="../assets/js/shell.js?v=2026.12.31.23"></script>
 </body>
 </html>

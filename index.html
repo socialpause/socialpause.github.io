@@ -4,17 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Home · socialpause</title>
-  <meta name="description" content="socialpause — ephemeral, end-to-end encrypted messaging. Messages self-destruct after 24 hours.">
+  <meta name="description" content="socialpause — ephemeral, end-to-end encrypted messaging. Messages expire after 24 hours.">
   <link rel="canonical" href="https://socialpause.github.io/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="socialpause">
   <meta property="og:title" content="Home · socialpause">
-  <meta property="og:description" content="socialpause — ephemeral, end-to-end encrypted messaging. Messages self-destruct after 24 hours.">
+  <meta property="og:description" content="socialpause — ephemeral, end-to-end encrypted messaging. Messages expire after 24 hours.">
   <meta property="og:url" content="https://socialpause.github.io/">
   <meta property="og:image" content="https://socialpause.github.io/assets/img/logo-lockup.png">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Home · socialpause">
-  <meta name="twitter:description" content="socialpause — ephemeral, end-to-end encrypted messaging. Messages self-destruct after 24 hours.">
+  <meta name="twitter:description" content="socialpause — ephemeral, end-to-end encrypted messaging. Messages expire after 24 hours.">
   <meta name="theme-color" content="#17150f">
   <link rel="icon" type="image/png" href="assets/img/logo-mark.png">
   <link rel="manifest" href="manifest.webmanifest">
@@ -24,7 +24,7 @@
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.0.0/firebase-app.js">
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.0.0/firebase-auth.js">
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js">
-  <link rel="stylesheet" href="assets/css/styles.css?v=2026.12.31.22">
+  <link rel="stylesheet" href="assets/css/styles.css?v=2026.12.31.23">
 </head>
 <body data-page="home">
 <header id="site-header" class="site-header"></header>
@@ -40,7 +40,7 @@
           <div class="hero-copy">
             <span class="hero-badge">End-to-end encrypted · 24-hour messages</span>
             <h1>Say it today. It is gone tomorrow.</h1>
-            <p>Messages are encrypted on your device and deleted 24 hours after you send them. No last seen, no read receipts.</p>
+            <p>Messages are encrypted on your device and gone 24 hours after you send them — hidden in the app at once, deleted from the database right after. No last seen, no read receipts.</p>
 
             <div class="hero-cta">
               <button class="btn btn-primary btn-lg" id="signin-btn" type="button">Continue with Google</button>
@@ -86,7 +86,7 @@
         <div class="stats-strip reveal">
           <div class="stat">
             <div class="stat-num">24 hours</div>
-            <div class="stat-label">Then the message deletes itself</div>
+            <div class="stat-label">Then it is hidden and deleted</div>
           </div>
           <div class="stat">
             <div class="stat-num">Nobody else</div>
@@ -116,7 +116,7 @@
             <div class="feature">
               <div class="fi"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
               <h3>24-hour lifetime</h3>
-              <p>Every message carries an expiry time and is deleted a day after it was sent.</p>
+              <p>Every message carries an expiry time: it is hidden in the app at 24 hours and deleted from the database right after.</p>
             </div>
             <div class="feature">
               <div class="fi"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.5"/><path d="M4 4l16 16"/></svg></div>
@@ -181,7 +181,7 @@
   </main>
 </div>
 <footer id="site-footer" class="site-footer"></footer>
-<script type="module" src="assets/js/shell.js?v=2026.12.31.22"></script>
-<script type="module" src="assets/js/page-home.js?v=2026.12.31.22"></script>
+<script type="module" src="assets/js/shell.js?v=2026.12.31.23"></script>
+<script type="module" src="assets/js/page-home.js?v=2026.12.31.23"></script>
 </body>
 </html>

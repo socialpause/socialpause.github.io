@@ -21,7 +21,7 @@
   <link rel="apple-touch-icon" href="../assets/img/icon-192.png">
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
   <link rel="dns-prefetch" href="https://www.gstatic.com">
-  <link rel="stylesheet" href="../assets/css/styles.css?v=2026.12.31.22">
+  <link rel="stylesheet" href="../assets/css/styles.css?v=2026.12.31.23">
 </head>
 <body data-page="privacy" data-root="../">
 <header id="site-header" class="site-header"></header>
@@ -53,7 +53,8 @@
         </ul>
 
         <h2>3. 24-hour auto-deletion</h2>
-        <p>Every message is written with an <code>expiresAt</code> timestamp 24 hours in the future. A Firestore TTL policy deletes expired documents automatically. Copies on your own device stay in your browser cache until you clear it from Settings.</p>
+        <p>Every message is written with an <code>expiresAt</code> timestamp 24 hours in the future. Once that time passes the message is hidden in the app immediately, and it is deleted from the database the next time either person opens the chat. A Firestore TTL policy on <code>expiresAt</code> also removes expired documents, but that cleanup runs on Firestore's own schedule and can lag by hours — so the server copy may outlive the 24-hour mark for a while, though it is never shown again.</p>
+        <p>Copies on your own device are a separate thing: the decrypted cache in your browser's IndexedDB stays until you clear it from Settings, and a message the other person screenshots or photographs cannot be taken back by any app.</p>
 
         <h2>4. Local cache</h2>
         <p>Decrypted messages are stored in your browser's IndexedDB so your history loads without re-downloading. You can export it as JSON or clear it at any time from Settings. Clearing the cache does not delete the server copy, which expires on its own.</p>
@@ -87,7 +88,8 @@
           <li>Messages are encrypted in your browser (ECDH P-256 key exchange, AES-GCM 256) before they are sent. The server stores ciphertext only.</li>
           <li>Firestore security rules limit every chat to its two participants and every profile write to its owner.</li>
           <li>Your private key never leaves your device. If you lose it, you lose the ability to read old messages — we cannot recover it for you.</li>
-          <li>No system is perfect. We cannot guarantee that a device you use is free of malware, or that the person you message will not screenshot what you send.</li>
+          <li>No system is perfect. We cannot guarantee that a device you use is free of malware, that a browser profile left unlocked stays private, or that the person you message will not screenshot what you send.</li>
+          <li>Decrypted messages stay in this browser's IndexedDB cache until you clear them from Settings. Deleting a message or letting it expire does not clear that local copy.</li>
         </ul>
 
         <h2>13. Data retention</h2>
@@ -115,6 +117,6 @@
   </main>
 </div>
 <footer id="site-footer" class="site-footer"></footer>
-<script type="module" src="../assets/js/shell.js?v=2026.12.31.22"></script>
+<script type="module" src="../assets/js/shell.js?v=2026.12.31.23"></script>
 </body>
 </html>

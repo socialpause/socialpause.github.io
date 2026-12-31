@@ -709,3 +709,17 @@ match /games/{code} {
   when the path is a username, removes the 404 UI, shows it and dynamically imports `shell.js` +
   `page-profile.js`. A small script in `<head>` injects preconnect + modulepreload for the
   Firebase SDK, `shell.js`, `page-profile.js` and the stylesheet as early as possible.
+
+## Version 1.32 — documentation made consistent
+
+- **About** no longer claims a "coarse city/region" is stored — nothing location-related is collected
+  anywhere in the code. It now lists what the server really holds: profile fields, friend list and
+  requests, device labels, the encrypted restore-code blob, encrypted messages.
+- **24-hour wording** is the same everywhere: the app hides a message the moment it expires and
+  deletes it when either person next opens the chat; a Firestore TTL policy (when enabled) clears
+  it on Firestore's own schedule and can lag by hours. Homepage copy and the meta description no
+  longer say "self-destruct".
+- **FAQ** gains two honest answers: the other person can always screenshot, and decrypted messages
+  stay in this browser's IndexedDB cache until you clear it in Settings.
+- **Privacy** section 3 and 12 say the same, including that a local cache copy is not wiped when a
+  message expires.

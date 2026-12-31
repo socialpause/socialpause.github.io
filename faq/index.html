@@ -21,7 +21,7 @@
   <link rel="apple-touch-icon" href="../assets/img/icon-192.png">
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
   <link rel="dns-prefetch" href="https://www.gstatic.com">
-  <link rel="stylesheet" href="../assets/css/styles.css?v=2026.12.31.22">
+  <link rel="stylesheet" href="../assets/css/styles.css?v=2026.12.31.23">
 </head>
 <body data-page="faq" data-root="../">
 <header id="site-header" class="site-header"></header>
@@ -36,7 +36,7 @@
 
       <details class="faq" open>
         <summary>What does "24-hour TTL" actually mean?</summary>
-        <div class="faq-body">Every message is saved with an <code>expiresAt</code> timestamp set 24 hours ahead. Firestore's TTL policy watches that field and deletes the document once it passes, usually within a day of the expiry time. In the app, expired messages are also hidden immediately, and each bubble shows a countdown.</div>
+        <div class="faq-body">Every message is saved with an <code>expiresAt</code> timestamp set 24 hours ahead. In the app it is hidden the moment that time passes, and deleted from the database the next time either person opens the chat. Firestore's TTL policy also deletes expired documents on its own schedule, but that cleanup can lag by hours — so the message disappearing from the screen is immediate, while the copy on the server may take a little longer to go.</div>
       </details>
 
       <details class="faq">
@@ -70,6 +70,16 @@
       </details>
 
       <details class="faq">
+        <summary>Can the other person screenshot my messages?</summary>
+        <div class="faq-body">Yes — and no app can stop it. Nothing in the browser can block a screenshot, a screen recording, or a photo of the screen with another phone. What socialpause does guarantee is that the message is not kept on the server beyond 24 hours and that the copy on their device can be cleared from their Settings. Treat it like a conversation, not like a vault.</div>
+      </details>
+
+      <details class="faq">
+        <summary>Are decrypted messages stored on my own device?</summary>
+        <div class="faq-body">Yes. Decrypted messages are cached in this browser's IndexedDB so your history loads instantly and works offline. That copy does not disappear when the message expires on the server — clear it any time from Settings → Local cache → Clear cache (or Export JSON first). Anyone using this unlocked browser profile can read that cache.</div>
+      </details>
+
+      <details class="faq">
         <summary>Can I delete my account?</summary>
         <div class="faq-body">Yes. Go to Settings → Delete my account, type your username, and confirm with Google. That Google confirmation is the verification — it proves you are the account holder, which an email cannot. Your profile, friend list and the messages you sent are deleted immediately, and your local cache is cleared. If you are locked out of your Google account, use the contact form instead; nothing gets deleted from an email alone.</div>
       </details>
@@ -77,6 +87,6 @@
   </main>
 </div>
 <footer id="site-footer" class="site-footer"></footer>
-<script type="module" src="../assets/js/shell.js?v=2026.12.31.22"></script>
+<script type="module" src="../assets/js/shell.js?v=2026.12.31.23"></script>
 </body>
 </html>
