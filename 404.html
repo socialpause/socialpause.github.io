@@ -82,6 +82,13 @@
       var segs = location.pathname.split("/").filter(Boolean);
       if (segs.length && /\.[a-z0-9]+$/i.test(segs[segs.length - 1])) segs.pop();
 
+      // a single segment that looks like a username is a profile link:
+      // socialpause.github.io/<username> → /profile/?u=<username>
+      if (segs.length === 1 && /^[A-Za-z0-9_]{3,20}$/.test(segs[0])) {
+        location.replace("/profile/?u=" + encodeURIComponent(segs[0]));
+        return;
+      }
+
       function tryRoot(i) {
         if (i < 0) return Promise.resolve("/");
         var base = i === 0 ? "/" : "/" + segs.slice(0, i).join("/") + "/";

@@ -349,7 +349,7 @@ async function boot() {
     }
     confirmBtn.disabled = true;
     await signOutUser();
-    location.href = ROOT + "./";
+    location.href = ROOT + "logged-out/";
   });
 }
 

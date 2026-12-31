@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Logged out · socialpause</title>
+  <meta name="description" content="You are logged out of socialpause.">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#17150f">
+  <link rel="icon" type="image/png" href="../assets/img/logo-mark.png">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="apple-touch-icon" href="../assets/img/icon-192.png">
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+  <link rel="dns-prefetch" href="https://www.gstatic.com">
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.0.0/firebase-app.js">
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.0.0/firebase-auth.js">
+  <link rel="stylesheet" href="../assets/css/styles.css?v=2026.12.31.19">
+</head>
+<body data-page="loggedout" data-root="../">
+<header id="site-header" class="site-header"></header>
+<div class="layout">
+  <aside id="site-sidebar" class="sidebar"></aside>
+  <main class="main">
+    <div class="page-narrow">
+      <div class="loggedout-card">
+        <img class="loggedout-mark" src="../assets/img/logo-mark.png" alt="" width="56" height="56">
+        <h1>You're logged out</h1>
+        <p class="muted">Your chats stay until they expire, and your private key stays on this device.
+        Sign back in with the same Google account to pick up where you left off.</p>
+
+        <div class="loggedout-actions">
+          <button class="btn btn-primary btn-lg" id="signin-again" type="button">
+            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.9h5.4a4.6 4.6 0 01-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.4z"/><path fill="#34A853" d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0012 22z"/><path fill="#FBBC05" d="M6.4 14a6 6 0 010-3.9V7.5H3.1a10 10 0 000 9l3.3-2.5z"/><path fill="#EA4335" d="M12 6c1.5 0 2.8.5 3.8 1.5l2.8-2.8A10 10 0 003.1 7.5L6.4 10C7.2 7.8 9.4 6 12 6z"/></svg>
+            <span>Sign in with Google</span>
+          </button>
+          <a class="btn btn-lg" href="../">Home page</a>
+        </div>
+
+        <p class="muted small" id="loggedout-error" hidden role="alert"></p>
+        <p class="muted small">Signed in on another device? Nothing to do — this browser is simply signed out.</p>
+      </div>
+    </div>
+  </main>
+</div>
+<footer id="site-footer" class="site-footer"></footer>
+<script type="module" src="../assets/js/shell.js?v=2026.12.31.19"></script>
+<script type="module" src="../assets/js/page-loggedout.js?v=2026.12.31.19"></script>
+</body>
+</html>

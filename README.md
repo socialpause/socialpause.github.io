@@ -658,3 +658,33 @@ match /games/{code} {
 8. Phone chat header fits on one line (name ellipsis, compact actions, Chess label hidden).
 9. Join-with-code now sits next to a matching **Create room** button.
 10. Sidebar has no scrollbars and is narrower (232px).
+
+## Version 1.27 — chess bug fixes
+
+- **Could not play**: the room was rebuilt from the FEN on every snapshot, which wiped the move
+  list, the last-move tint and the history. `applyDoc` now replays `data.moves` and only falls
+  back to the FEN. Also the Start button was hidden in the default (friend) mode — it is always
+  there now and reads "Create room & get a code".
+- **Board too big**: the game view owns the viewport (footer and page head hidden, tighter
+  padding) and the board is `min(100%, 560px, 100dvh - 306px)` with a definite-width stage, so it
+  fits at 1280×900 (560), 1366×768 (462) and 390×844 (358) with no page scroll.
+- **Theme could not be changed**: `wireChipRow` only listened for `.chip`; the new theme cards are
+  `.theme-card`. Both are handled now.
+- **Invite link** was `https://site../chess/?room=…` (ROOT was concatenated onto the origin);
+  it is resolved with `new URL(...)` now.
+
+## Version 1.28 — profile links, share, logged-out page, chess join fixes
+
+- **Short profile links**: `socialpause.github.io/<username>`. `404.html` sends a single
+  username-shaped path to `/profile/?u=<username>`, and the profile page resolves a `u` value
+  that is not a uid through `findUserByUsername`.
+- **Share profile** button on your own profile — uses the Web Share API when available,
+  otherwise copies `https://socialpause.github.io/<username>`.
+- **Logged-out page** at `/logged-out/`: Settings → Log out now lands there with a
+  *Sign in with Google* button (and a Home link). If the browser is already signed in it goes
+  straight to the chat.
+- **Chess join fixes**: the host could not reopen their own room after someone joined
+  ("That room is already full") because the full-check ran before the host-check; the guest now
+  joins on the host's board theme; the status says "Waiting for <name> to move…" instead of
+  "Waiting for the other player…"; and the board is sized by JS (`fitBoard`) to the space that is
+  actually left, so the waiting-room card no longer overlaps it.

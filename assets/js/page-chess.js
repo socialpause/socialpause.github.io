@@ -106,7 +106,7 @@ function renderStatus() {
   const mine = chess.turn() === myColor;
   el.textContent = mine
     ? (chess.inCheck() ? "Your move — you are in check." : "Your move.")
-    : "Waiting for the other player…";
+    : "Waiting for " + (opponent ? opponent.displayName : "the other player") + " to move…";
   el.className = "chess-status" + (mine ? " mine" : "");
 }
 
@@ -187,6 +187,19 @@ function renderAll() {
   renderClocks();
   renderMoves();
   renderPlayers();
+  fitBoard();
+}
+
+/** The board is a square that must fit the space actually left in the column —
+ *  the room card and the move list change how much that is. */
+function fitBoard() {
+  const wrap = document.querySelector(".chess-board-wrap");
+  const b = $("chess-board");
+  if (!wrap || !b) return;
+  const r = wrap.getBoundingClientRect();
+  if (r.width < 2 || r.height < 2) return;
+  const size = Math.max(160, Math.floor(Math.min(r.width, r.height)));
+  b.style.width = size + "px";
 }
 
 // ---------------------------------------------------------------------------
@@ -460,7 +473,21 @@ function makeCode() {
 }
 
 function applyDoc(data) {
-  if (data.fen) { try { chess = new Chess(data.fen); } catch (e) { /* keep local */ } }
+  // Rebuild from the move list when we have it: a FEN has the position but no
+  // history, so the move list, the last-move tint and castling/en-passant state
+  // would all go blank on every snapshot.
+  let rebuilt = false;
+  if (Array.isArray(data.moves) && data.moves.length) {
+    try {
+      const g = new Chess();
+      for (const san of data.moves) g.move(san);
+      chess = g;
+      const last = chess.history({ verbose: true }).slice(-1)[0];
+      lastMove = last ? { from: last.from, to: last.to } : { from: "", to: "" };
+      rebuilt = true;
+    } catch (e) { rebuilt = false; }
+  }
+  if (!rebuilt && data.fen) { try { chess = new Chess(data.fen); } catch (e) { /* keep local */ } }
   clocks = data.clocks || { w: 0, b: 0 };
   timeControl = data.timeControl || 0;
   lastMoveAt = data.lastMoveAt || Date.now();
@@ -476,10 +503,11 @@ async function openRoom(code) {
   online = true;
   $("chess-lobby").classList.add("hidden");
   $("chess-game").classList.remove("hidden");
+  document.body.classList.add("chess-playing");
   $("chess-room").classList.add("hidden");
 
   if (unsub) unsub();
-  unsub = fs.onSnapshot(fs.doc("games", code), (snap) => {
+  unsub = fs.onSnapshot(fs.doc("games", code), async (snap) => {
     if (!snap.exists()) {
       status = "left";
       renderStatus();
@@ -500,6 +528,13 @@ async function openRoom(code) {
     }
 
     $("chess-room").classList.add("hidden");
+    // coming back to my own room: load the other player's name if we do not have it yet
+    if (!opponent && data.guest && data.guest !== me) {
+      opponent = await getMyProfile(data.guest).catch(() => null);
+    }
+    if (!opponent && data.host && data.host !== me) {
+      opponent = await getMyProfile(data.host).catch(() => null);
+    }
     renderPlayers();
   }, (err) => {
     console.error(err);
@@ -544,18 +579,20 @@ async function joinRoom(code) {
     const snap = await fs.getDoc(fs.doc("games", clean));
     if (!snap.exists()) return toast("No game with that code.");
     const data = snap.data();
-    if (data.guest && data.guest !== me) return toast("That room is already full.");
+    // the host always gets back into their own room, even after someone joined
     if (data.host === me) return openRoom(clean);
+    if (data.guest && data.guest !== me) return toast("That room is already full.");
 
+    const joinTheme = data.themeWhite || data.theme || lobby.theme;
     if (!data.guest) {
       await fs.updateDoc(fs.doc("games", clean), {
         guest: me, black: me, status: "active",
-        themeBlack: lobby.theme, lastMoveAt: Date.now(), updatedAt: fs.serverTimestamp()
+        themeBlack: joinTheme, lastMoveAt: Date.now(), updatedAt: fs.serverTimestamp()
       });
     } else if (data.guest === me) {
-      // re-joining my own seat: refresh my theme
+      // re-joining my own seat: keep the host's board unless I picked one myself
       await fs.updateDoc(fs.doc("games", clean), {
-        themeBlack: lobby.theme, updatedAt: fs.serverTimestamp()
+        themeBlack: lobby.theme || joinTheme, updatedAt: fs.serverTimestamp()
       }).catch(() => {});
     }
     opponent = await getMyProfile(data.host).catch(() => null);
@@ -572,9 +609,9 @@ function wireChipRow(id, key, parse) {
   const row = $(id);
   if (!row) return;
   row.addEventListener("click", (e) => {
-    const btn = e.target.closest(".chip");
+    const btn = e.target.closest(".chip, .theme-card");
     if (!btn) return;
-    row.querySelectorAll(".chip").forEach((c) => c.classList.remove("on"));
+    row.querySelectorAll(".chip, .theme-card").forEach((c) => c.classList.remove("on"));
     btn.classList.add("on");
     lobby[key] = parse(btn.dataset[key]);
     if (key === "theme" || key === "side") renderPreview();
@@ -605,6 +642,7 @@ function startBotGame() {
 
   $("chess-lobby").classList.add("hidden");
   $("chess-game").classList.remove("hidden");
+  document.body.classList.add("chess-playing");
   $("chess-room").classList.add("hidden");
   $("chess-board").className = "chess-board board-" + lobby.theme;
 
@@ -645,8 +683,9 @@ async function boot() {
     $("opt-side-wrap").classList.toggle("hidden", lobby.mode !== "bot");
     $("opt-level-wrap").classList.toggle("hidden", lobby.mode !== "bot");
     $("opt-time-wrap").classList.remove("hidden");
-    // friend games start from "Create room" in the card below
-    $("start-game").classList.toggle("hidden", lobby.mode !== "bot");
+    // one obvious action: start the bot game, or create a room to share
+    $("start-game").classList.remove("hidden");
+    $("start-game").textContent = lobby.mode === "bot" ? "Start game with the bot" : "Create room & get a code";
   };
   $("opt-mode").addEventListener("click", syncOptions);
   syncOptions();
@@ -674,6 +713,12 @@ async function boot() {
   });
 
   $("new-game").addEventListener("click", backToLobby);
+
+  window.addEventListener("resize", fitBoard);
+  if (window.ResizeObserver) {
+    const wrapEl = document.querySelector(".chess-board-wrap");
+    if (wrapEl) new ResizeObserver(fitBoard).observe(wrapEl);
+  }
 
   $("hint-btn").addEventListener("click", () => {
     if (busy || status !== "active" || chess.turn() !== myColor || chess.isGameOver()) return;
@@ -730,7 +775,10 @@ async function boot() {
     catch (e) { toast(text); }
   };
   $("copy-code").addEventListener("click", () => copy(roomCode, "Code copied."));
-  $("copy-link").addEventListener("click", () => copy(location.origin + ROOT + "chess/?room=" + roomCode, "Invite link copied."));
+  $("copy-link").addEventListener("click", () => {
+    const link = new URL(ROOT + "chess/?room=" + encodeURIComponent(roomCode), location.href).href;
+    copy(link, "Invite link copied.");
+  });
 
   // clocks tick
   setInterval(() => {

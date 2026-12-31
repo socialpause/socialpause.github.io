@@ -1,7 +1,7 @@
 // Profile page — view any user, edit your own, add/remove friend, message.
 
 import { state, authReady, esc, avatarUrl, joinedLabel, toast, ROOT } from "./shell.js";
-import { fs, getMyProfile, isFriend, removeFriend, sendFriendRequest, hasSentRequest, cancelFriendRequest, acceptFriendRequest, declineFriendRequest, getIncomingRequests } from "./firebase.js";
+import { fs, getMyProfile, isFriend, findUserByUsername, removeFriend, sendFriendRequest, hasSentRequest, cancelFriendRequest, acceptFriendRequest, declineFriendRequest, getIncomingRequests } from "./firebase.js";
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -9,6 +9,16 @@ const params = new URLSearchParams(location.search);
 let viewingUid = "";
 let viewingProfile = null;
 let editing = false;
+
+/** Copies the short profile link: https://socialpause.github.io/<username> */
+async function shareProfile(p) {
+  const link = location.origin + "/" + encodeURIComponent(p.username);
+  try {
+    if (navigator.share) { await navigator.share({ title: p.displayName, text: "My profile on Social Pause", url: link }); return; }
+  } catch (e) { if (e && e.name === "AbortError") return; }
+  try { await navigator.clipboard.writeText(link); toast("Profile link copied — " + link); }
+  catch (e) { toast(link); }
+}
 
 function show(el) { el.classList.remove("hidden"); }
 function hide(el) { el.classList.add("hidden"); }
@@ -36,6 +46,13 @@ function renderView(p, isOwner, friend, incomingRequest = false, sentRequest = f
     settings.href = ROOT + "settings/";
     settings.textContent = "Settings";
     actions.appendChild(settings);
+
+    const share = document.createElement("button");
+    share.className = "btn";
+    share.type = "button";
+    share.textContent = "Share profile";
+    share.addEventListener("click", () => shareProfile(p));
+    actions.appendChild(share);
   } else if (incomingRequest) {
     const accept = document.createElement("button");
     accept.className = "btn btn-primary";
@@ -144,6 +161,11 @@ async function boot() {
   if (!st.profile) { location.href = ROOT + "setup/"; return; }
 
   viewingUid = params.get("u") || st.user.uid;
+  // a profile link can be a username: socialpause.github.io/<username>
+  if (viewingUid.length <= 20) {
+    const byName = await findUserByUsername(viewingUid).catch(() => null);
+    if (byName) viewingUid = byName.uid;
+  }
   const isOwner = viewingUid === st.user.uid;
 
   viewingProfile = isOwner ? st.profile : await getMyProfile(viewingUid).catch(() => null);
