@@ -197,9 +197,24 @@ function fitBoard() {
   const b = $("chess-board");
   if (!wrap || !b) return;
   const r = wrap.getBoundingClientRect();
-  if (r.width < 2 || r.height < 2) return;
-  // never bigger than the space there is — a floor here is what clipped the board
-  const size = Math.floor(Math.min(r.width, r.height));
+  if (r.width < 2) return;
+
+  // Wide screens: the column's leftover height limits the square.
+  // Phones: the column width limits it (the height just follows the width), so the
+  // measurement does not feed back into itself.
+  // Stacked phone layout: the width is the limit. Every other layout (desktop column,
+  // phone held sideways with the board beside the controls) limits by height as well.
+  const stacked = window.matchMedia("(max-width: 900px)").matches
+    && !window.matchMedia("(orientation: landscape) and (max-height: 560px)").matches;
+  // stacked: width is the limit, but never so tall that the game scrolls off a phone
+  const box = stacked ? Math.min(r.width, window.innerHeight - 280) : Math.min(r.width, r.height);
+  if (box < 2) return;
+
+  // 10% smaller than the space there is, so the board never sits edge to edge.
+  // On short windows the compact CSS (<= 620px tall) frees ~16px of extra height, which
+  // used to eat the whole reduction — so those windows take a little more off.
+  const shrink = window.innerHeight <= 620 ? 0.75 : 0.8;
+  const size = Math.floor(box * shrink);
   if (size < 60) return;
   b.style.width = size + "px";
 }

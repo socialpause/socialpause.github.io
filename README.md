@@ -747,3 +747,24 @@ match /games/{code} {
   at 24 h, deleted when the chat is next opened, TTL cleanup can lag; the countdown shows on hover).
 - **`/<username>` no longer flashes the 404 page**: the head script sets `data-profile-route` and
   the inline CSS hides the 404 block before first paint.
+
+## Version 1.35 — chess board responsive across displays
+
+- `fitBoard()` sizes the board from the space actually left in the column (never bigger), and
+  takes 90% of it so it never sits edge to edge.
+- Compact chrome on short windows (<= 620px tall), hidden move strip below 480px, and a
+  two-column layout for phones held sideways (board left, controls right).
+- Measured at 12 viewport sizes: fits everywhere, no horizontal overflow.
+
+## Version 1.36 / 1.37 — board a little smaller
+
+- The compact rules in 1.35 freed ~16px, which ate the reduction on short windows; those now use
+  0.85 (1.36).
+- Final size: 0.8 of the available box, 0.75 on short windows (1.37). 1366x600 -> 228px board,
+  1920x1080 -> 448px.
+
+## Version 1.38 — folder cleanup
+
+- Removed the duplicate root folders `avatars/`, `css/`, `img/`, `js/` (old copies from before
+  the `assets/` restructure; nothing referenced them) and the stale tracked `socialpause/`
+  folder in git. Redirect stubs (`about.html`, `chat.html`, ... and `index/`) are kept on purpose.

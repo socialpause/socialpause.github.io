@@ -1929,3 +1929,34 @@ body.chess-waiting .chess-moves { display: none; }
 body.chess-waiting #chess-room { padding: 10px 14px; }
 body.chess-waiting #chess-room .code { font-size: 20px; letter-spacing: .1em; }
 body.chess-waiting #chess-room .muted.small { display: none; }
+
+/* ==========================================================================
+   Chess board — responsive across displays (v1.35)
+   ========================================================================== */
+/* the board is set by fitBoard() to 90% of the space; these keep the chrome small
+   enough that there is always space left */
+@media (max-height: 620px) {
+  body.chess-playing .chess-player-row { padding: 2px 2px; }
+  body.chess-playing .chess-controls { gap: 6px; }
+  body.chess-playing .chess-controls .btn { padding: 5px 10px; font-size: 13px; }
+  body.chess-playing .chess-moves { padding: 4px 10px; }
+}
+@media (max-height: 480px) {
+  body.chess-playing .chess-moves { display: none; }
+  body.chess-playing .chess-player-row .avatar-32 { width: 26px; height: 26px; }
+  body.chess-playing .chess-player-row { font-size: 13px; }
+}
+/* phones held sideways: the board sits on the left, controls on the right */
+@media (max-width: 900px) and (orientation: landscape) and (max-height: 560px) {
+  #chess-game:not(.hidden) { height: calc(100dvh - var(--header-h) - 8px); }
+  #chess-game .chess-stage {
+    display: grid; grid-template-columns: minmax(0, 1fr) 190px;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: 6px; align-items: stretch; max-width: 100%;
+  }
+  #chess-game #row-top { grid-column: 1; grid-row: 1; }
+  #chess-game .chess-board-wrap { grid-column: 1; grid-row: 2; align-self: stretch; height: 100%; }
+  #chess-game #row-bottom { grid-column: 1; grid-row: 3; }
+  #chess-game .chess-controls { grid-column: 2; grid-row: 1 / span 2; align-self: center; flex-wrap: wrap; }
+  #chess-game .chess-moves { grid-column: 2; grid-row: 3; }
+}
