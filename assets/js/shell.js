@@ -255,7 +255,7 @@ function footerHtml() {
         <a href="${ROOT}terms/">Terms</a>
         <a href="${ROOT}privacy/">Privacy</a>
         <a href="${ROOT}contact/">Contact</a>
-        <a id="admin-link" href="${ROOT}profile/" title="Admin profile">Admin · @${esc(APP_CONFIG.authorUsername || "mohak")}</a>
+        <a id="admin-link" href="${ROOT}${encodeURIComponent(APP_CONFIG.authorUsername || "mohak")}" title="Admin profile">Admin · @${esc(APP_CONFIG.authorUsername || "mohak")}</a>
       </nav>
       <div class="footer-meta">
         <span>&copy; ${new Date().getFullYear()} ${esc(APP_CONFIG.appName)}</span>
@@ -547,7 +547,7 @@ async function resolveAdmin() {
   }
   if (uid) {
     const admin = document.getElementById("admin-link");
-    if (admin) admin.href = `${ROOT}${encodeURIComponent(APP_CONFIG.authorUsername || uid)}`;
+    if (admin) admin.href = `${ROOT}${encodeURIComponent(APP_CONFIG.authorUsername || uid)}`;  // short link: /<username>
     const pinned = document.getElementById("pinned-author");
     if (pinned) pinned.href = `${ROOT}chat/?u=${encodeURIComponent(uid)}`;
   }

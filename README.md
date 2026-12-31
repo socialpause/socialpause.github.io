@@ -700,3 +700,12 @@ match /games/{code} {
 - **Board clipped at 100% zoom**: `fitBoard()` had a 160px floor, so at short viewports the board
   was larger than the space left and got cut. The floor is gone (only a 60px sanity guard), and
   while waiting for a friend the room card is compact and the empty move strip is hidden.
+
+## Version 1.31 — footer admin link, fast /<username>
+
+- Footer **Admin · @mohak** now links to the short URL `/mohak` (set in the footer markup, so it
+  is right even when signed out).
+- The short profile link no longer reloads the page: `404.html` carries the profile markup and,
+  when the path is a username, removes the 404 UI, shows it and dynamically imports `shell.js` +
+  `page-profile.js`. A small script in `<head>` injects preconnect + modulepreload for the
+  Firebase SDK, `shell.js`, `page-profile.js` and the stylesheet as early as possible.
