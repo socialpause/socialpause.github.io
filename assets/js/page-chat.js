@@ -7,6 +7,7 @@ import {
 } from "./firebase.js";
 import { deriveSharedKey, encryptText, decryptText, chatIdFor } from "./crypto.js";
 import { idbPut, idbGet, idbDelete } from "./idb.js";
+import { notifyPeer } from "./push.js";
 import { APP_CONFIG } from "./config.js";
 
 const $ = (id) => document.getElementById(id);
@@ -783,6 +784,7 @@ async function sendChessChallenge() {
       createdAt: now, expiresAt: now + TTL_MS
     });
     toast("Chess challenge sent — room " + code);
+    notifyPeer(peerUid);   // background push, best effort
   } catch (e) {
     console.error(e);
     toast("Could not send the challenge: " + (e.code || e.message));
@@ -874,6 +876,7 @@ async function sendMessage() {
     updateCounter();
     updateRateStatus();
     clearTyping();
+    notifyPeer(peerUid);   // background push to their other devices, best effort
   } catch (e) {
     console.error(e);
     messages = messages.filter((m) => !m.pending);

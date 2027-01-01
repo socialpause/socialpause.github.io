@@ -32,9 +32,19 @@ export const APP_CONFIG = {
   rateLimitPerMinute: 10,
   messageTtlHours: 24,
   // Public version shown in the footer.
-  version: "1.41",
+  version: "1.42",
   // Internal build stamp — used to version asset URLs (?v=) so browsers pick up new files.
-  build: "2027.01.01.1"
+  build: "2027.01.02.1"
+};
+
+// Background push (Firebase Cloud Messaging). Both values must be filled in for
+// push to run — with either one empty, the app sends nothing and shows nothing.
+//   vapidKey: Firebase Console -> Project settings -> Cloud Messaging ->
+//             Web Push certificates -> Generate key pair -> the "key=" string
+//   sendUrl:  the URL of the Cloudflare Worker in push-worker/ (see PUSH-SETUP.md)
+export const PUSH_CONFIG = {
+  vapidKey: "BPQ_KvX7kYNC0G9abT3R41w74kVphk8UH6pJHDgwFZkGlUQX_qeyBRPohGmaiJIBhDtMf6nU1ahwfTrnDZDBWa4",
+  sendUrl: "socialpause-push.mohakchoubey.workers.dev"
 };
 
 export function isConfigured() {

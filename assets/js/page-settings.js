@@ -5,6 +5,7 @@ import { signOutUser, getLocalPrivateKey, saveLocalPrivateKey, fs, deleteMyAccou
 import { idbGetAll, idbClear, idbDelete } from "./idb.js";
 import { makeRestoreCode, normalizeCode, wrapWithCode, unwrapWithCode } from "./keybackup.js";
 import { listDevices, forgetDevice } from "./devices.js";
+import { registerPush, unregisterPush } from "./push.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -190,10 +191,20 @@ async function boot() {
     syncNotify();
     notifySwitch.addEventListener("click", async () => {
       const on = localStorage.getItem("sp-notify") === "on";
-      if (on) { localStorage.setItem("sp-notify", "off"); syncNotify(); toast("Notifications off"); return; }
+      if (on) {
+        localStorage.setItem("sp-notify", "off");
+        syncNotify();
+        unregisterPush(myUid);          // stop background pushes to this browser too
+        toast("Notifications off");
+        return;
+      }
       if (!("Notification" in window)) return toast("This browser has no notifications.");
       const perm = await Notification.requestPermission();
-      if (perm === "granted") { localStorage.setItem("sp-notify", "on"); toast("Notifications on"); }
+      if (perm === "granted") {
+        localStorage.setItem("sp-notify", "on");
+        await registerPush(myUid);      // FCM token, so closed-app pushes work
+        toast("Notifications on");
+      }
       else toast("Permission denied by the browser.");
       syncNotify();
     });

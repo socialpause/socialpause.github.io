@@ -1,0 +1,11 @@
+name = "socialpause-push"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+PROJECT_ID = "socialpause-c394a"
+
+# The service account JSON is a secret, never a var:
+#   wrangler secret put SERVICE_ACCOUNT
+# (paste the whole JSON key from Firebase Console → Project settings →
+#  Service accounts → Generate new private key)

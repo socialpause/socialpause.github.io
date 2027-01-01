@@ -5,10 +5,12 @@
 
 import { APP_CONFIG, isConfigured } from "./config.js";
 import { registerDevice } from "./devices.js";
+import { registerPush, pushConfigured } from "./push.js";
 import {
   initFirebase, fb, waitAuth, onAuthChange, signOutUser,
   getMyProfile, getFriends, getIncomingRequests, hasSentRequest, cancelFriendRequest,
-  acceptFriendRequest, declineFriendRequest, findUserByUsername, touchDirectory
+  acceptFriendRequest, declineFriendRequest, findUserByUsername, touchDirectory,
+  ensureUsernameClaim
 } from "./firebase.js";
 
 export const state = { user: null, profile: null, ready: false };
@@ -630,6 +632,10 @@ async function boot() {
   registerServiceWorker();
   if (state.user) registerDevice(state.user.uid);
   if (state.user && state.profile) touchDirectory(state.user, state.profile);
+  // older accounts claim their @handle in /usernames on the first sign-in after the update
+  if (state.user && state.profile) ensureUsernameClaim(state.user.uid, state.profile.username);
+  // refresh this browser's FCM token (no-op until push is configured and allowed)
+  if (state.user) registerPush(state.user.uid);
   try { if (state.user) localStorage.setItem("sp-signed-in", "1"); else localStorage.removeItem("sp-signed-in"); } catch (e) { /* ignore */ }
   if (state.user) maybeAskNotifications();
 
@@ -758,7 +764,9 @@ function maybeAskNotifications() {
   bar.setAttribute("role", "dialog");
   bar.setAttribute("aria-label", "Enable notifications");
   bar.innerHTML = `
-    <span class="na-text">Get a notification when a message arrives — only while this tab is in the background.</span>
+    <span class="na-text">${pushConfigured()
+      ? "Get a notification when a message arrives — even when socialpause is closed."
+      : "Get a notification when a message arrives — only while this tab is in the background."}</span>
     <button class="btn btn-sm btn-primary" id="na-yes" type="button">Enable</button>
     <button class="btn btn-sm" id="na-no" type="button">Not now</button>`;
   document.body.appendChild(bar);
@@ -773,6 +781,7 @@ function maybeAskNotifications() {
       const perm = await Notification.requestPermission();
       if (perm === "granted") {
         localStorage.setItem("sp-notify", "on");
+        if (state.user) await registerPush(state.user.uid);
         toast("Notifications on.");
       } else {
         toast("Notifications stay off — you can turn them on from Settings.");

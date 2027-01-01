@@ -129,6 +129,13 @@ export async function deleteMyAccount(uid) {
     } catch (e) { /* best effort */ }
   }
 
+  // the handle claimed in /usernames, so it is free again
+  try {
+    const prof = await fs.getDoc(fs.doc("users", uid));
+    const handle = String((prof.exists() && prof.data().username) || "").toLowerCase();
+    if (handle) await fs.deleteDoc(fs.doc("usernames", handle));
+  } catch (e) { /* best effort */ }
+
   // profile + the admin directory row
   await fs.deleteDoc(fs.doc("users", uid));
   try { await fs.deleteDoc(fs.doc("directory", uid)); } catch (e) { /* best effort */ }
@@ -383,16 +390,68 @@ export async function removeFriend(uid, otherUid) {
   await fs.deleteDoc(fs.doc("users", otherUid, "friends", uid)).catch(() => {});
 }
 
+// --- usernames: one doc per handle, so two accounts cannot share one ---------
+// usernames/<handle> = { uid, createdAt }. A create fails when the doc already
+// exists, which is what makes a handle unique — a query on users cannot.
+
+/** Claim @username for uid. Throws code "username-taken" when someone has it. */
+export async function claimUsername(uid, username) {
+  const handle = String(username || "").trim().toLowerCase();
+  try {
+    await fs.setDoc(fs.doc("usernames", handle), { uid, createdAt: fs.serverTimestamp() });
+  } catch (e) {
+    if (e && (e.code === "permission-denied" || e.code === "already-exists")) {
+      const err = new Error("That username is already taken. Try another.");
+      err.code = "username-taken";
+      throw err;
+    }
+    throw e;
+  }
+  return handle;
+}
+
+/** Give a handle back (a profile write that failed, or account deletion). */
+export async function releaseUsername(username) {
+  const handle = String(username || "").trim().toLowerCase();
+  if (!handle) return;
+  await fs.deleteDoc(fs.doc("usernames", handle)).catch(() => {});
+}
+
+/**
+ * Accounts made before the usernames collection claim their handle on the next
+ * sign-in. Best effort: an existing claim is left alone.
+ */
+export async function ensureUsernameClaim(uid, username) {
+  const handle = String(username || "").trim().toLowerCase();
+  if (!handle) return;
+  try {
+    const snap = await fs.getDoc(fs.doc("usernames", handle));
+    if (snap.exists()) return;
+    await fs.setDoc(fs.doc("usernames", handle), { uid, createdAt: fs.serverTimestamp() });
+  } catch (e) { /* never block sign-in on it */ }
+}
+
 /** Look a user up by @username. Returns the profile or null. */
 export async function findUserByUsername(username) {
   const raw = String(username || "").replace(/^@/, "").trim();
   if (!raw) return null;
-  // Usernames are stored lower-case, but a profile link can be typed in any case
-  // (/Priya or /priya) and older accounts may hold capitals — try both spellings.
-  for (const handle of [...new Set([raw, raw.toLowerCase()])]) {
+  const handle = raw.toLowerCase();
+
+  // 1. the index: usernames/<handle> -> uid -> profile (one read, no query)
+  try {
+    const claim = await fs.getDoc(fs.doc("usernames", handle));
+    const uid = claim.exists() ? claim.data().uid : "";
+    if (uid) {
+      const prof = await fs.getDoc(fs.doc("users", uid));
+      if (prof.exists()) return { uid, ...prof.data() };
+    }
+  } catch (e) { /* fall through to the old lookup */ }
+
+  // 2. older accounts that have not claimed a handle yet — try both spellings
+  for (const h of [...new Set([raw, handle])]) {
     const snap = await fs.getDocs(fs.query(
       fs.collection("users"),
-      fs.where("username", "==", handle),
+      fs.where("username", "==", h),
       fs.limit(1)
     ));
     if (!snap.empty) {

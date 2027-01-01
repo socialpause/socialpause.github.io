@@ -1,7 +1,7 @@
 // Onboarding / setup page — first-time profile + key pair generation.
 
 import { state, authReady, avatarUrl, toast, ROOT } from "./shell.js";
-import { fs, fb, saveLocalPrivateKey, publicPartOf } from "./firebase.js";
+import { fs, fb, saveLocalPrivateKey, publicPartOf, claimUsername, releaseUsername } from "./firebase.js";
 import { generateIdentity } from "./crypto.js";
 
 const $ = (id) => document.getElementById(id);
@@ -34,12 +34,9 @@ function fail(msg) {
 }
 
 async function usernameTaken(username) {
-  const snap = await fs.getDocs(fs.query(
-    fs.collection("users"),
-    fs.where("username", "==", username),
-    fs.limit(1)
-  ));
-  return !snap.empty;
+  // usernames/<handle> is the real claim (one doc per handle)
+  const snap = await fs.getDoc(fs.doc("usernames", username));
+  return snap.exists();
 }
 
 async function boot() {
@@ -78,17 +75,33 @@ async function boot() {
         return fail("That username is already taken. Try another.");
       }
 
+      // claim the handle first — usernames/<handle> is what makes it unique,
+      // and the create fails if someone else already holds it
+      try {
+        await claimUsername(st.user.uid, username);
+      } catch (err) {
+        btn.disabled = false;
+        btn.textContent = "Create my profile";
+        return fail(err.code === "username-taken" ? err.message : "Could not claim that username: " + (err.message || err.code));
+      }
+
       const identity = await generateIdentity();
       await saveLocalPrivateKey(st.user.uid, identity.privateJwk);
 
-      await fs.setDoc(fs.doc("users", st.user.uid), {
-        username,
-        displayName,
-        bio,
-        avatar: chosenAvatar,
-        createdAt: fs.serverTimestamp(),
-        publicKey: publicPartOf(identity.privateJwk)
-      });
+      try {
+        await fs.setDoc(fs.doc("users", st.user.uid), {
+          username,
+          displayName,
+          bio,
+          avatar: chosenAvatar,
+          createdAt: fs.serverTimestamp(),
+          publicKey: publicPartOf(identity.privateJwk)
+        });
+      } catch (err) {
+        // do not leave the handle claimed by an account with no profile
+        await releaseUsername(username);
+        throw err;
+      }
 
       toast("Profile created.");
       location.href = ROOT + "./";

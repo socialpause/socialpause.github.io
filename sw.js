@@ -1,7 +1,7 @@
 // socialpause service worker — makes the site installable and works offline for
 // the app shell. It only ever touches same-origin GET requests; Firebase,
 // gstatic and everything else go straight to the network.
-const VERSION = "sp-2026.12.31.1";
+const VERSION = "sp-2027.01.02.1";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./assets/img/icon-192.png", "./assets/img/icon-512.png"];
 
 self.addEventListener("install", (e) => {
