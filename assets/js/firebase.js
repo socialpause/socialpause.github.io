@@ -129,8 +129,9 @@ export async function deleteMyAccount(uid) {
     } catch (e) { /* best effort */ }
   }
 
-  // profile
+  // profile + the admin directory row
   await fs.deleteDoc(fs.doc("users", uid));
+  try { await fs.deleteDoc(fs.doc("directory", uid)); } catch (e) { /* best effort */ }
 
   // the Google account link itself
   await fb.authMod.deleteUser(fb.auth.currentUser);
@@ -202,6 +203,31 @@ export const fs = {
   get Timestamp() { return fb.fsMod.Timestamp; },
   deleteField: () => fb.fsMod.deleteField()
 };
+
+// --- admin directory -------------------------------------------------------
+// One small document per account: the Google email, the handle and the days the
+// account was seen. It is readable ONLY by the admin account (see firestore.rules);
+// every signed-in user can write only their own row. It never appears on a profile.
+function dayKey(d) {
+  const p = (n) => String(n).padStart(2, "0");
+  return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+}
+
+export async function touchDirectory(user, profile) {
+  if (!user || !profile) return;
+  try {
+    const now = new Date();
+    await fs.setDoc(fs.doc("directory", user.uid), {
+      email: user.email || "",
+      username: profile.username || "",
+      displayName: profile.displayName || "",
+      avatar: profile.avatar || "avatar-1",
+      createdAt: profile.createdAt || fs.serverTimestamp(),
+      lastSeen: fs.serverTimestamp(),
+      days: { [dayKey(now)]: true }
+    }, { merge: true });
+  } catch (e) { /* the admin directory is a convenience — never block the app */ }
+}
 
 // --- users -----------------------------------------------------------------
 export async function getUserDoc(uid) {
@@ -359,16 +385,22 @@ export async function removeFriend(uid, otherUid) {
 
 /** Look a user up by @username. Returns the profile or null. */
 export async function findUserByUsername(username) {
-  const handle = String(username || "").replace(/^@/, "").toLowerCase();
-  if (!handle) return null;
-  const snap = await fs.getDocs(fs.query(
-    fs.collection("users"),
-    fs.where("username", "==", handle),
-    fs.limit(1)
-  ));
-  if (snap.empty) return null;
-  const d = snap.docs[0];
-  return { uid: d.id, ...d.data() };
+  const raw = String(username || "").replace(/^@/, "").trim();
+  if (!raw) return null;
+  // Usernames are stored lower-case, but a profile link can be typed in any case
+  // (/Priya or /priya) and older accounts may hold capitals — try both spellings.
+  for (const handle of [...new Set([raw, raw.toLowerCase()])]) {
+    const snap = await fs.getDocs(fs.query(
+      fs.collection("users"),
+      fs.where("username", "==", handle),
+      fs.limit(1)
+    ));
+    if (!snap.empty) {
+      const d = snap.docs[0];
+      return { uid: d.id, ...d.data() };
+    }
+  }
+  return null;
 }
 
 // --- user search -----------------------------------------------------------

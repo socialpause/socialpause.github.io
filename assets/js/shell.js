@@ -8,7 +8,7 @@ import { registerDevice } from "./devices.js";
 import {
   initFirebase, fb, waitAuth, onAuthChange, signOutUser,
   getMyProfile, getFriends, getIncomingRequests, hasSentRequest, cancelFriendRequest,
-  acceptFriendRequest, declineFriendRequest, findUserByUsername
+  acceptFriendRequest, declineFriendRequest, findUserByUsername, touchDirectory
 } from "./firebase.js";
 
 export const state = { user: null, profile: null, ready: false };
@@ -629,6 +629,7 @@ async function boot() {
   wireInstall();
   registerServiceWorker();
   if (state.user) registerDevice(state.user.uid);
+  if (state.user && state.profile) touchDirectory(state.user, state.profile);
   try { if (state.user) localStorage.setItem("sp-signed-in", "1"); else localStorage.removeItem("sp-signed-in"); } catch (e) { /* ignore */ }
   if (state.user) maybeAskNotifications();
 

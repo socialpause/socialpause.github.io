@@ -58,7 +58,7 @@ async function boot() {
     e.preventDefault();
     $("setup-error").classList.add("hidden");
 
-    const username = $("username").value.trim();
+    const username = $("username").value.trim().toLowerCase();
     const displayName = $("displayName").value.trim();
     const bio = $("bio").value.trim();
 

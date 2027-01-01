@@ -747,3 +747,63 @@ match /games/{code} {
   at 24 h, deleted when the chat is next opened, TTL cleanup can lag; the countdown shows on hover).
 - **`/<username>` no longer flashes the 404 page**: the head script sets `data-profile-route` and
   the inline CSS hides the 404 block before first paint.
+
+## Version 1.35 — chess board responsive across displays
+
+- `fitBoard()` sizes the board from the space actually left in the column (never bigger), and
+  takes 90% of it so it never sits edge to edge.
+- Compact chrome on short windows (<= 620px tall), hidden move strip below 480px, and a
+  two-column layout for phones held sideways (board left, controls right).
+- Measured at 12 viewport sizes: fits everywhere, no horizontal overflow.
+
+## Version 1.36 / 1.37 — board a little smaller
+
+- The compact rules in 1.35 freed ~16px, which ate the reduction on short windows; those now use
+  0.85 (1.36).
+- Final size: 0.8 of the available box, 0.75 on short windows (1.37). 1366x600 -> 228px board,
+  1920x1080 -> 448px.
+
+## Version 1.38 — folder cleanup
+
+- Removed the duplicate root folders `avatars/`, `css/`, `img/`, `js/` (old copies from before
+  the `assets/` restructure; nothing referenced them) and the stale tracked `socialpause/`
+  folder in git. Redirect stubs (`about.html`, `chat.html`, ... and `index/`) are kept on purpose.
+
+## Version 1.40 — chessboard uses the whole available space
+
+One sizing strategy: `fitBoard()` is the only thing that sets the board width; CSS only
+supplies a same-shaped fallback before the script runs.
+
+- Removed the artificial 0.8 / 0.75 shrink in `fitBoard()` — the board is now the largest
+  square that fits: `min(container width, container height)`.
+- Raised the caps that were clipping the column: `.chess-stage` 560 -> 760,
+  `#chess-game .chess-stage` 560 -> 760, `#chess-game .chess-board` max-width 560 -> 760,
+  and `body.chess-playing .chess-shell` 820 (the lobby keeps its 620px column).
+- Stacked (phone/tablet) layout: the height limit is now measured from the real siblings
+  (player rows, controls, moves, gaps) instead of a fixed `innerHeight - 280` guess, so the
+  board is as large as the screen allows and the page still does not scroll.
+- Verified at 1920x1080, 1366x768, 1280x720, 1024x768, 768x1024, 390x844: squares equal
+  (1:1), board centred in the column, controls and move list visible, no horizontal
+  overflow, no vertical scroll. A move (e4) and the bot reply still work.
+
+## Version 1.41 — dark-mode badge, mobile settings, case-insensitive profiles, admin directory
+
+- **Hero badge in dark mode**: `html[data-season="winter"] .hero-badge` had a hard-coded light-blue
+  background, so the cream text vanished on it in dark theme. Added a dark-winter override
+  (`#16222f` / `#27384a`).
+- **Settings on phones**: the restore-code row (input + Restore button) overflowed the card and
+  made the page 23px wider than the screen. On <= 700px the settings rows now wrap: the label
+  block takes the full width, the control sits below it, and `.code-in` stretches to 100%.
+  Also the sticky section nav no longer lets content show through its faded bottom.
+- **`/<username>` profiles**: `findUserByUsername()` lower-cased the query but usernames were
+  stored exactly as typed, so any account with a capital letter ("Priya") could not be found —
+  only the all-lowercase admin link worked. Usernames are now stored lower-case at setup, and
+  the lookup tries the name as typed and then its lower-case form.
+- **Admin directory**: every signed-in visit writes a small `directory/{uid}` row (email, handle,
+  name, joined, last seen, days active). Only the admin account can read it
+  (`request.auth.token.email == 'mohakchoubey1@gmail.com'` in firestore.rules); a user can write
+  only their own row and the email must be their own. It is deleted with the account.
+  The dashboard itself is a separate file and is NOT part of this zip.
+- Privacy Policy and About now list the email directory row and the activity days.
+
+**After deploying: publish `firestore.rules` again** (it has the new `directory` block).

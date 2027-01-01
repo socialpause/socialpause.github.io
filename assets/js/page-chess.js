@@ -188,6 +188,7 @@ function renderAll() {
   renderMoves();
   renderPlayers();
   fitBoard();
+  requestAnimationFrame(fitBoard);   // after layout settles
 }
 
 /** The board is a square that must fit the space actually left in the column —
@@ -197,9 +198,42 @@ function fitBoard() {
   const b = $("chess-board");
   if (!wrap || !b) return;
   const r = wrap.getBoundingClientRect();
-  if (r.width < 2 || r.height < 2) return;
-  // never bigger than the space there is — a floor here is what clipped the board
-  const size = Math.floor(Math.min(r.width, r.height));
+  if (r.width < 2) return;
+
+  // Wide screens: the column's leftover height limits the square.
+  // Phones: the column width limits it (the height just follows the width), so the
+  // measurement does not feed back into itself.
+  // Stacked phone layout: the width is the limit. Every other layout (desktop column,
+  // phone held sideways with the board beside the controls) limits by height as well.
+  const stacked = window.matchMedia("(max-width: 900px)").matches
+    && !window.matchMedia("(orientation: landscape) and (max-height: 560px)").matches;
+
+  let box;
+  if (stacked) {
+    // Stacked phone layout: the column width is the limit, but never taller than the
+    // room left on screen — measure everything else in the stage instead of guessing.
+    const stage = document.querySelector(".chess-stage");
+    const stageTop = stage ? stage.getBoundingClientRect().top : 0;
+    let others = 0;
+    if (stage) {
+      for (const el of stage.children) {
+        if (el.classList.contains("chess-board-wrap")) continue;
+        const cs = getComputedStyle(el);
+        if (cs.display === "none") continue;
+        others += el.getBoundingClientRect().height;
+      }
+      others += 8 * Math.max(0, stage.children.length - 1);   // the 8px gaps
+    }
+    const roomLeft = window.innerHeight - stageTop - others - 16;
+    box = Math.min(r.width, roomLeft);
+  } else {
+    box = Math.min(r.width, r.height);                       // desktop column: height limits it
+  }
+  if (box < 2) return;
+
+  // Use the whole box: the board is a square, so the smaller of the two available
+  // dimensions is the largest it can be without overflowing or leaving a gap.
+  const size = Math.floor(box);
   if (size < 60) return;
   b.style.width = size + "px";
 }
@@ -719,6 +753,9 @@ async function boot() {
   $("new-game").addEventListener("click", backToLobby);
 
   window.addEventListener("resize", fitBoard);
+  window.addEventListener("load", fitBoard);
+  window.addEventListener("orientationchange", () => setTimeout(fitBoard, 120));
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) fitBoard(); });
   if (window.ResizeObserver) {
     const wrapEl = document.querySelector(".chess-board-wrap");
     if (wrapEl) new ResizeObserver(fitBoard).observe(wrapEl);

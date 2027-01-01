@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>socialpause · admin</title>
+<link rel="icon" type="image/png" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2317150f'/%3E%3Crect x='10' y='8' width='4' height='16' fill='%23efe6cd'/%3E%3Crect x='18' y='8' width='4' height='16' fill='%23efe6cd'/%3E%3C/svg%3E">
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f7f5f0; --panel: #ffffff; --panel-2: #f1eee5; --line: #e5e0d3; --line-strong: #cfc8b4;
+    --text: #17150f; --muted: #6f6a5b; --cream: #efe6cd; --accent: #17150f; --accent-soft: #f0ead9;
+    --ok: #1f6b46; --danger: #a3251c;
+    --radius: 16px; --shadow-sm: 0 1px 2px rgba(23,21,15,.05);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg); color: var(--text);
+    font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    background-image: radial-gradient(#e2dccc 1.6px, transparent 1.6px); background-size: 46px 46px;
+  }
+  a { color: inherit; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 26px 20px 60px; }
+
+  header.top { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; }
+  .mark { width: 34px; height: 34px; border-radius: 9px; background: var(--text); display: grid; place-items: center; }
+  .mark i { display: block; width: 4px; height: 16px; background: var(--cream); margin: 0 2px; }
+  .mark span { display: flex; }
+  .brand { font-weight: 800; letter-spacing: -.02em; font-size: 18px; }
+  .brand small { display: block; font-weight: 600; font-size: 11px; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+  .grow { flex: 1; }
+  button { font: inherit; cursor: pointer; }
+
+  .btn { border: 1px solid var(--line); background: var(--panel); color: var(--text); border-radius: 10px;
+         padding: 8px 14px; font-size: 13px; font-weight: 650; }
+  .btn:hover { border-color: var(--line-strong); background: var(--panel-2); }
+  .btn-primary { background: var(--text); color: #f7f2e4; border-color: var(--text); }
+  .btn-primary:hover { background: #2e2a1f; }
+
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; box-shadow: var(--shadow-sm); }
+
+  #gate { max-width: 420px; margin: 12vh auto 0; text-align: center; }
+  #gate h1 { font-size: 24px; letter-spacing: -.02em; margin: 0 0 8px; }
+  #gate p { color: var(--muted); font-size: 14px; line-height: 1.5; margin: 0 0 18px; }
+  #gate-err { color: var(--danger); font-size: 13px; font-weight: 600; min-height: 18px; }
+
+  .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .stat { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; }
+  .stat b { display: block; font-size: 30px; letter-spacing: -.03em; line-height: 1.05; }
+  .stat span { font-size: 12px; font-weight: 650; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+
+  .charts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+  .chart h3 { margin: 0 0 2px; font-size: 14px; letter-spacing: -.01em; }
+  .chart p { margin: 0 0 10px; font-size: 12px; color: var(--muted); }
+  .chart svg { width: 100%; height: 190px; display: block; }
+
+  .tools { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
+  input[type=search] {
+    flex: 1; min-width: 220px; border: 1px solid var(--line); border-radius: 10px; padding: 10px 13px;
+    font: inherit; font-size: 14px; background: var(--panel); color: var(--text);
+  }
+  input[type=search]:focus { outline: 2px solid var(--accent-soft); outline-offset: 1px; }
+
+  .tablewrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted);
+       padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  td { padding: 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  .who { display: flex; align-items: center; gap: 10px; }
+  .who .ini { width: 30px; height: 30px; border-radius: 50%; background: var(--cream); display: grid;
+              place-items: center; font-size: 12px; font-weight: 800; letter-spacing: -.02em; flex: none; }
+  .who b { font-weight: 700; }
+  .who small { display: block; color: var(--muted); font-size: 12px; }
+  .mail { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; }
+  .pill { display: inline-block; padding: 3px 9px; border-radius: 99px; background: var(--accent-soft);
+          font-size: 11px; font-weight: 700; letter-spacing: .03em; }
+  .pill.on { background: #e3f0e6; color: var(--ok); }
+  .muted { color: var(--muted); }
+  .empty { padding: 26px; text-align: center; color: var(--muted); font-size: 14px; }
+  .hidden { display: none !important; }
+
+  @media (max-width: 860px) {
+    .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .charts { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="top">
+    <div class="mark"><span><i></i><i></i></span></div>
+    <div class="brand">socialpause<small>admin dashboard</small></div>
+    <div class="grow"></div>
+    <button class="btn hidden" id="refresh">Refresh</button>
+    <button class="btn hidden" id="signout">Sign out</button>
+  </header>
+
+  <div id="gate" class="card">
+    <h1>Admin sign-in</h1>
+    <p>Only the site owner's Google account can open this page. It reads the admin directory — who signed up, their email, and the days they opened the app.</p>
+    <button class="btn btn-primary" id="signin">Continue with Google</button>
+    <div id="gate-err"></div>
+  </div>
+
+  <main id="app" class="hidden">
+    <div class="stats">
+      <div class="stat"><b id="s-total">–</b><span>accounts</span></div>
+      <div class="stat"><b id="s-week">–</b><span>new this week</span></div>
+      <div class="stat"><b id="s-today">–</b><span>active today</span></div>
+      <div class="stat"><b id="s-active7">–</b><span>active 7 days</span></div>
+    </div>
+
+    <div class="charts">
+      <div class="card chart">
+        <h3>New sign-ups</h3>
+        <p>Accounts created per day, last 30 days</p>
+        <svg id="chart-signups" viewBox="0 0 520 190" preserveAspectRatio="none"></svg>
+      </div>
+      <div class="card chart">
+        <h3>Active accounts</h3>
+        <p>Accounts that opened the app per day, last 30 days</p>
+        <svg id="chart-active" viewBox="0 0 520 190" preserveAspectRatio="none"></svg>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="tools">
+        <input type="search" id="q" placeholder="Search name, @username or email" autocomplete="off">
+        <span class="muted" id="count"></span>
+      </div>
+      <div class="tablewrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Person</th><th>Email</th><th>Joined</th><th>Last seen</th><th>Days active</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <div class="empty hidden" id="empty">No accounts match that search.</div>
+    </div>
+  </main>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-app.js";
+import {
+  getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut
+} from "https://www.gstatic.com/firebasejs/11.0.0/firebase-auth.js";
+import {
+  getFirestore, collection, getDocs
+} from "https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js";
+
+// Same Firebase project as the site (public web config — it is in config.js in the repo).
+const firebaseConfig = {
+  apiKey: "AIzaSyCnOYKN-SkDX1x4STCV7S0JcrGVfqgBTrY",
+  authDomain: "socialpause-c394a.firebaseapp.com",
+  projectId: "socialpause-c394a",
+  storageBucket: "socialpause-c394a.firebasestorage.app",
+  messagingSenderId: "539589360362",
+  appId: "1:539589360362:web:a2ce8e1d64239cff083593"
+};
+
+// Only this account may open the dashboard (the Firestore rules enforce the same address).
+const ADMIN_EMAIL = "mohakchoubey1@gmail.com";
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+const $ = (id) => document.getElementById(id);
+const gate = $("gate"), appEl = $("app");
+
+let rows = [];   // { uid, email, username, displayName, avatar, createdAt, lastSeen, days }
+
+/* ------------------------------------------------------------------ auth */
+
+$("signin").addEventListener("click", async () => {
+  $("gate-err").textContent = "";
+  try {
+    const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: "consent" });
+    await signInWithPopup(auth, provider);
+  } catch (e) {
+    $("gate-err").textContent = (e && (e.code || e.message)) || "Sign-in failed.";
+  }
+});
+
+$("signout").addEventListener("click", () => signOut(auth));
+$("refresh").addEventListener("click", load);
+
+onAuthStateChanged(auth, async (user) => {
+  if (!user) {
+    gate.classList.remove("hidden");
+    appEl.classList.add("hidden");
+    $("refresh").classList.add("hidden");
+    $("signout").classList.add("hidden");
+    return;
+  }
+  if ((user.email || "").toLowerCase() !== ADMIN_EMAIL) {
+    $("gate-err").textContent = "This account (" + user.email + ") is not the admin account.";
+    await signOut(auth);
+    return;
+  }
+  gate.classList.add("hidden");
+  appEl.classList.remove("hidden");
+  $("refresh").classList.remove("hidden");
+  $("signout").classList.remove("hidden");
+  load();
+});
+
+/* ------------------------------------------------------------------ data */
+
+const DAY = 86400000;
+
+function dayKey(d) {
+  const p = (n) => String(n).padStart(2, "0");
+  return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+}
+function lastNDays(n) {
+  const out = [];
+  const now = new Date();
+  for (let i = n - 1; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+    out.push(dayKey(d));
+  }
+  return out;
+}
+function ms(ts) { return ts && typeof ts.toMillis === "function" ? ts.toMillis() : 0; }
+
+async function load() {
+  $("count").textContent = "Loading…";
+  try {
+    // profiles are public, so every account shows up even before its directory row exists
+    const [userSnap, dirSnap] = await Promise.all([
+      getDocs(collection(db, "users")),
+      getDocs(collection(db, "directory"))
+    ]);
+    const byUid = new Map();
+    userSnap.docs.forEach((d) => {
+      const v = d.data() || {};
+      byUid.set(d.id, {
+        uid: d.id,
+        email: "",
+        username: v.username || "",
+        displayName: v.displayName || "",
+        avatar: v.avatar || "avatar-1",
+        createdAt: ms(v.createdAt),
+        lastSeen: 0,
+        days: {}
+      });
+    });
+    dirSnap.docs.forEach((d) => {
+      const v = d.data() || {};
+      const row = byUid.get(d.id) || {
+        uid: d.id, email: "", username: "", displayName: "", avatar: "avatar-1",
+        createdAt: 0, lastSeen: 0, days: {}
+      };
+      row.email = v.email || row.email;
+      row.username = v.username || row.username;
+      row.displayName = v.displayName || row.displayName;
+      if (v.createdAt) row.createdAt = row.createdAt || ms(v.createdAt);
+      row.lastSeen = ms(v.lastSeen);
+      row.days = v.days && typeof v.days === "object" ? v.days : {};
+      byUid.set(d.id, row);
+    });
+    rows = [...byUid.values()];
+  } catch (e) {
+    $("count").textContent = "Could not load: " + ((e && e.code) || e);
+    return;
+  }
+  rows.sort((a, b) => b.lastSeen - a.lastSeen);
+  stats();
+  charts();
+  renderTable();
+}
+
+function stats() {
+  const days = lastNDays(7);
+  const today = dayKey(new Date());
+  const weekAgo = Date.now() - 7 * DAY;
+  $("s-total").textContent = rows.length;
+  $("s-week").textContent = rows.filter((r) => r.createdAt >= weekAgo).length;
+  $("s-today").textContent = rows.filter((r) => r.days[today]).length;
+  $("s-active7").textContent = rows.filter((r) => days.some((d) => r.days[d])).length;
+}
+
+/* ---------------------------------------------------------------- charts */
+
+function drawBars(svg, data) {
+  const W = 520, H = 190, padL = 26, padB = 22, padT = 8;
+  const max = Math.max(1, ...data.map((d) => d.v));
+  const bw = (W - padL - 4) / data.length;
+  let out = "";
+  // baseline + top gridline
+  out += `<line x1="${padL}" y1="${H - padB}" x2="${W}" y2="${H - padB}" stroke="#e5e0d3"/>`;
+  out += `<line x1="${padL}" y1="${padT}" x2="${W}" y2="${padT}" stroke="#f1eee5"/>`;
+  out += `<text x="0" y="${padT + 9}" font-size="10" fill="#6f6a5b">${max}</text>`;
+  out += `<text x="0" y="${H - padB}" font-size="10" fill="#6f6a5b">0</text>`;
+  data.forEach((d, i) => {
+    const h = ((H - padB - padT) * d.v) / max;
+    const x = padL + i * bw + 1;
+    out += `<rect x="${x.toFixed(1)}" y="${(H - padB - h).toFixed(1)}" width="${Math.max(2, bw - 2).toFixed(1)}" height="${h.toFixed(1)}" rx="2" fill="#17150f" opacity="${d.v ? .85 : .12}"/>`;
+  });
+  // first / middle / last day labels
+  [0, Math.floor(data.length / 2), data.length - 1].forEach((i) => {
+    const last = i === data.length - 1;
+    const x = last ? W : padL + i * bw + bw / 2;
+    out += `<text x="${x.toFixed(1)}" y="${H - 6}" font-size="9.5" fill="#6f6a5b" text-anchor="${last ? "end" : "middle"}">${data[i].label}</text>`;
+  });
+  svg.innerHTML = out;
+}
+
+function drawLine(svg, data) {
+  const W = 520, H = 190, padL = 26, padB = 22, padT = 8;
+  const max = Math.max(1, ...data.map((d) => d.v));
+  const step = (W - padL - 4) / Math.max(1, data.length - 1);
+  const pt = (i) => [padL + i * step, H - padB - ((H - padB - padT) * data[i].v) / max];
+  let out = "";
+  out += `<line x1="${padL}" y1="${H - padB}" x2="${W}" y2="${H - padB}" stroke="#e5e0d3"/>`;
+  out += `<line x1="${padL}" y1="${padT}" x2="${W}" y2="${padT}" stroke="#f1eee5"/>`;
+  out += `<text x="0" y="${padT + 9}" font-size="10" fill="#6f6a5b">${max}</text>`;
+  out += `<text x="0" y="${H - padB}" font-size="10" fill="#6f6a5b">0</text>`;
+  const pts = data.map((_, i) => pt(i).map((n) => n.toFixed(1)).join(",")).join(" ");
+  out += `<polyline points="${pts}" fill="none" stroke="#17150f" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+  data.forEach((d, i) => {
+    const [x, y] = pt(i);
+    if (d.v) out += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.6" fill="#17150f"/>`;
+  });
+  [0, Math.floor(data.length / 2), data.length - 1].forEach((i) => {
+    const last = i === data.length - 1;
+    const [x] = pt(i);
+    out += `<text x="${(last ? W : x).toFixed(1)}" y="${H - 6}" font-size="9.5" fill="#6f6a5b" text-anchor="${last ? "end" : "middle"}">${data[i].label}</text>`;
+  });
+  svg.innerHTML = out;
+}
+
+function charts() {
+  const days = lastNDays(30);
+  const short = (k) => k.slice(8) + "/" + k.slice(5, 7);   // dd/mm
+  const signups = days.map((k) => ({
+    label: short(k),
+    v: rows.filter((r) => dayKey(new Date(r.createdAt)) === k).length
+  }));
+  const active = days.map((k) => ({
+    label: short(k),
+    v: rows.filter((r) => r.days[k]).length
+  }));
+  drawBars($("chart-signups"), signups);
+  drawLine($("chart-active"), active);
+}
+
+/* ----------------------------------------------------------------- table */
+
+function fmtDate(t) {
+  if (!t) return "—";
+  const d = new Date(t);
+  return d.toLocaleDateString(undefined, { day: "2-digit", month: "short", year: "numeric" });
+}
+function ago(t) {
+  if (!t) return "—";
+  const s = Math.floor((Date.now() - t) / 1000);
+  if (s < 60) return "just now";
+  if (s < 3600) return Math.floor(s / 60) + " min ago";
+  if (s < 86400) return Math.floor(s / 3600) + " h ago";
+  const d = Math.floor(s / 86400);
+  return d + (d === 1 ? " day ago" : " days ago");
+}
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+function initials(r) {
+  const n = (r.displayName || r.username || r.email || "?").trim();
+  const parts = n.split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+  return n.slice(0, 2).toUpperCase();
+}
+
+function renderTable() {
+  const q = ($("q").value || "").trim().toLowerCase();
+  const list = rows.filter((r) => {
+    if (!q) return true;
+    return (r.email + " " + r.username + " " + r.displayName).toLowerCase().includes(q);
+  });
+  $("count").textContent = list.length + " of " + rows.length + " accounts";
+  $("empty").classList.toggle("hidden", list.length !== 0);
+  const today = dayKey(new Date());
+  $("rows").innerHTML = list.map((r) => `
+    <tr>
+      <td>
+        <div class="who">
+          <span class="ini">${esc(initials(r))}</span>
+          <div>
+            <b>${esc(r.displayName || "(no name)")}</b>
+            <small>@${esc(r.username || "—")}</small>
+          </div>
+        </div>
+      </td>
+      <td class="mail">${esc(r.email || "—")}</td>
+      <td class="muted">${fmtDate(r.createdAt)}</td>
+      <td class="muted">${ago(r.lastSeen)}${r.days[today] ? ' <span class="pill on">today</span>' : ""}</td>
+      <td class="muted">${Object.keys(r.days).length}</td>
+    </tr>`).join("");
+}
+
+$("q").addEventListener("input", renderTable);
+</script>
+</body>
+</html>

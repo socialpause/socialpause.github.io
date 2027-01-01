@@ -15,6 +15,12 @@ service cloud.firestore {
       return signedIn() && request.auth.uid == uid;
     }
 
+    // The site owner. Only this Google account can read the admin directory
+    // (emails + activity) that the dashboard at admin.html shows.
+    function isAdmin() {
+      return signedIn() && request.auth.token.email == 'mohakchoubey1@gmail.com';
+    }
+
     function validProfile(d) {
       return d.keys().hasAll(['username', 'displayName', 'bio', 'avatar', 'createdAt', 'publicKey'])
         && d.username is string && d.username.matches('^[A-Za-z0-9_]{3,20}$')
@@ -24,6 +30,20 @@ service cloud.firestore {
         && d.publicKey is map
         && d.publicKey.kty == 'EC' && d.publicKey.crv == 'P-256'
         && d.publicKey.x is string && d.publicKey.y is string;
+    }
+
+    // --- admin directory ---------------------------------------------------
+    // One row per account: the Google email, the handle and the days the account
+    // was seen. Readable only by the admin account; a user writes only their own
+    // row and the email must be their own Google address.
+    match /directory/{uid} {
+      allow read: if isAdmin() || isSelf(uid);
+      allow create, update: if isSelf(uid)
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.email is string
+        && request.resource.data.username is string
+        && request.resource.data.displayName is string;
+      allow delete: if isSelf(uid);
     }
 
     // --- users -------------------------------------------------------------
